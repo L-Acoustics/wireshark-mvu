@@ -225,6 +225,7 @@ end
 function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warnings)
 
 	local errors = existing_errors or {}
+	local warnings = existing_warnings or {}
 
 	-- Read IEEE 1722.1 field values
 	local message_type        = mIEEE17221Fields.GetMessageType()
@@ -234,7 +235,7 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 	local command_type = mHeaders.GetCommandType()
 
 	-- Get the Milan version for this command
-	local milan_version = mSpecs.GetMilanVersionOfCommand(message_type, command_type, control_data_length)
+	local milan_version, unimplemented_extra_bytes = mSpecs.GetMilanVersionOfCommand(message_type, command_type, control_data_length)
 
 	-- If no Milan version was found for this command,
 	-- it means that the Control Data Length is unexpected
@@ -242,7 +243,12 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 		-- Insert error
 		errors = mControl.InsertControlDataLengthError(control_data_length, buffer, subtree, errors)
 		-- Stop function here
-		return errors, true, existing_warnings
+		return errors, true, warnings
+	end
+
+	-- If there are unimplemented extra bytes at the end of the payload, insert a warning
+	if unimplemented_extra_bytes then
+		warnings = mHelpers.InsertIfNotExisting(("Unimplemented extra bytes at the end of the payload"), warnings)
 	end
 
 	----------------------------
@@ -321,7 +327,7 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 	end
 
 	-- Return non-blocking errors
-	return errors, false, existing_warnings
+	return errors, false, warnings
 
 end
 
