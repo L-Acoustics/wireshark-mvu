@@ -1,0 +1,18 @@
+# AECP Diagnostics - Is Retry Command: Two commands with same sequence ID
+# Two AEM commands with sequence ID 1, second sent 350 ms after the first
+#
+# Expected: is_retry_command should be falsy for first, truthy for second
+
+# AEM command 1 (sequence ID 1)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# AEM command 2 (sequence ID 1, retry, 350 ms later)
+2025-01-01T00:00:00.350000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

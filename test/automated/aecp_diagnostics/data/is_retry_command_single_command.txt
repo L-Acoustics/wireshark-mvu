@@ -1,0 +1,11 @@
+# AECP Diagnostics - Is Retry Command: Single command with no response
+# One AEM command with sequence ID 1
+#
+# Expected: is_retry_command should be falsy for the command
+
+# AEM command (sequence ID 1)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
