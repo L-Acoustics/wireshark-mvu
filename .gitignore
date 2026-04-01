@@ -9,6 +9,11 @@ installer/build
 *.pcapng
 *.pcap
 
-# Compiled python
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Test results
+test-results/

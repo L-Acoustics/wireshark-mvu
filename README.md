@@ -84,6 +84,10 @@ To manually install on macOS or Linux, copy .lua files of the repository from th
 
 _Wireshark is not compatible with this platform._
 
+## Testing
+
+Automated tests for both plugins are available in the [`test/`](test/) folder. They use `pytest` and run `tshark` against crafted packet captures to verify dissected field values. See [test/README.md](test/README.md) for details on how to run them.
+
 ## Known issues
 
 ### AECP Diagnostics
