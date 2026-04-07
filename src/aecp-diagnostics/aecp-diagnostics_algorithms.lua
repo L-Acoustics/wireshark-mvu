@@ -374,6 +374,36 @@ function m.ProcessConversationMetadata(conversation)
 		end
 	end
 
+	--
+	-- Step 8: Command is timeout
+	--
+
+	for i=1,#messages do
+		local message = messages[i]
+		-- If the message is a command
+		if IsCommand(message) then
+			local command = message
+			-- Default to timeout (no response found in time)
+			command.metadata.is_timeout = true
+			-- If the command has an associated response
+			if command.metadata.associated_response_frame_number then
+				-- Find the associated response in messages
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						-- Check if the response arrived within the timeout duration
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							command.metadata.is_timeout = false
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+
 	-- Return true of the conversaiton has errors
 	return HasErrors()
 

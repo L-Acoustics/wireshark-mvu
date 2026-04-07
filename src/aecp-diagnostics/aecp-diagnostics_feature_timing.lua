@@ -51,6 +51,7 @@ m._FIELD_ABBRS = {
     RESPONSE_TIME          = "aecp_diagnostics.response_time",
     IS_LATE_RESPONSE       = "aecp_diagnostics.expert.is_late_response",
     IS_UNEXPECTED_RESPONSE = "aecp_diagnostics.expert.is_unexpected_response",
+    IS_TIMEOUT             = "aecp_diagnostics.is_timeout",
 }
 
 -- Internal list of expert fields
@@ -74,6 +75,17 @@ function m.DeclareFields()
 	m._fields[field_abbr]
 	= mFields.CreateField(
 		ProtoField.float(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Is Timeout
+	local field_name = "Is Timeout"
+	local field_abbr = m._FIELD_ABBRS.IS_TIMEOUT
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
 			field_abbr,
 			field_name
 		)
@@ -185,6 +197,25 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 				subtree:add_tvb_expert_info(m._experts[m._FIELD_ABBRS.IS_UNEXPECTED_RESPONSE], error_message)
 				-- Add error message to errors list
 				table.insert(errors, error_message)
+			end
+
+		end
+
+		--
+		-- AECP or VENDOR UNIQUE command
+		--
+
+		if mIEEE17221Specs.IsAecpCommand(message_type) then
+
+			--
+			-- Is Timeout
+			--
+
+			local is_timeout = message_in_conversation.metadata.is_timeout
+			if type(is_timeout)=="boolean" then
+				-- Add is_timeout field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_TIMEOUT], is_timeout)
+					:set_generated(true)
 			end
 
 		end
