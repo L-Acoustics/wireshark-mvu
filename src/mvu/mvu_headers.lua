@@ -190,11 +190,10 @@ function m.ReadMvuPayloadAndPosition(buffer)
 
 	-- Read payloads positions
 	-- Packet structure:
-	--  14 bytes for Ethernet header
 	--   4 bytes for IEEE1722(.1) subtype data
 	--   8 bytes for IEEE1722.1 target_entity_id
 	--     (Start of Control Data payload)
-	m._control_data_start = 14 + 4 + 8
+	m._control_data_start = 4 + 8
 	--   8 bytes for IEEE1722.1 controller_entity_id
 	--   2 bytes for IEEE1722.1 sequence_id
 	--   6 bytes for IEEE1722.1 vendor unique protocol ID
