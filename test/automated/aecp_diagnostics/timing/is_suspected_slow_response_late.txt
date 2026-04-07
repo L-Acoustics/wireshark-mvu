@@ -1,0 +1,19 @@
+# AECP Diagnostics - Is Suspected Slow (response): Late response (after 250ms)
+# Command at 0ms, response at 300ms (after 250ms timeout)
+# Responder took too long -> suspected slow
+#
+# Expected: is_suspected_slow should be true for the response
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (300ms later, after 250ms timeout)
+2025-01-01T00:00:00.300000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
