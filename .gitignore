@@ -17,3 +17,6 @@ __pycache__/
 
 # Test results
 test-results/
+
+# Prompts
+__prompts__/
