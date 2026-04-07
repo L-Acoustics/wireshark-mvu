@@ -1,0 +1,16 @@
+# IEEE 802.3 Ethernet Payload Test - VLAN Tagged Frame (802.1Q)
+# GET_MILAN_INFO response (v1.0) encapsulated in a VLAN tagged Ethernet frame
+#
+# Convert to .pcapng using:
+#   text2pcap <input.txt> <output.pcapng>
+#
+# Frame structure:
+#   [Dst MAC 6B] [Src MAC 6B] [TPID 2B: 0x8100] [TCI 2B] [EtherType 2B] [AVTP payload 46B]
+#   Total: 64 bytes
+#   VLAN ID: 1, Priority: 0
+
+# GET_MILAN_INFO response (CDL=32, version 1.0) with 802.1Q VLAN tag
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 81 00 00 01
+0010  22 f0 fb 07 00 20 00 1b 92 ff fe 02 23 3b 00 e0
+0020  4c 40 90 2a 00 82 00 00 00 1b c5 0a c1 00 00 00
+0030  00 00 00 00 00 01 00 00 00 00 01 01 00 00 00 00

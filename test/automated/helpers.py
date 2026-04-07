@@ -5,13 +5,20 @@ import subprocess
 from pathlib import Path
 
 
-def text2pcap(input_path, output_path):
-    """Convert a hex dump text file to pcapng using text2pcap."""
-    result = subprocess.run(
-        ["text2pcap", "-t", "ISO", str(input_path), str(output_path)],
-        capture_output=True,
-        text=True,
-    )
+def text2pcap(input_path, output_path, link_type=None):
+    """Convert a hex dump text file to pcapng using text2pcap.
+
+    Args:
+        input_path: Path to the hex dump text file.
+        output_path: Destination path for the pcapng file.
+        link_type: Optional integer link-layer type (passed as -l to text2pcap).
+            Use 274 for LINKTYPE_ETHERNET_MPACKET (802.3br FPP mPackets).
+    """
+    cmd = ["text2pcap", "-t", "ISO"]
+    if link_type is not None:
+        cmd += ["-l", str(link_type)]
+    cmd += [str(input_path), str(output_path)]
+    result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(
             f"text2pcap failed (rc={result.returncode}):\n"
@@ -54,10 +61,18 @@ def dissect_hex_dump(hex_dump_text, tmp_path, env):
     return run_tshark(pcapng_file, env)
 
 
-def dissect_file(data_file, tmp_path, env):
-    """Convert a hex dump file to pcapng, run tshark, return parsed packets."""
+def dissect_file(data_file, tmp_path, env, link_type=None):
+    """Convert a hex dump file to pcapng, run tshark, return parsed packets.
+
+    Args:
+        data_file: Path to the hex dump text file.
+        tmp_path: Temporary directory for intermediate files.
+        env: Environment variables for tshark.
+        link_type: Optional integer link-layer type (passed as -l to text2pcap).
+            Use 274 for LINKTYPE_ETHERNET_MPACKET (802.3br FPP mPackets).
+    """
     pcapng_file = tmp_path / "output.pcapng"
-    text2pcap(data_file, pcapng_file)
+    text2pcap(data_file, pcapng_file, link_type=link_type)
     return run_tshark(pcapng_file, env)
 
 
