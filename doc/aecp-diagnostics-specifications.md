@@ -59,6 +59,7 @@ Its value is set to true when at least one error was detected in the packet.
 | `aecp_diagnostics.response`                           | Response                        | Frame number        |
 | `aecp_diagnostics.is_retry_command`                   | Is Retry Command                | Boolean (generated) |
 | `aecp_diagnostics.is_timeout`                         | Is Timeout                      | Boolean (generated) |
+| `aecp_diagnostics.is_suspected_slow`                  | Is Suspected Slow               | Boolean (generated) |
 | `aecp_diagnostics.expert.is_unexpected_retry_command` | Is unexpected retry error       | Expert              |
 | `aecp_diagnostics.expert.has_missing_retry_command`   | Has missing retry command error | Expert              |
 
@@ -80,6 +81,10 @@ Set to true when no response has been detected in the capture within 250 ms afte
 
 A response to a command is defined as a response with the same Controller Entity ID and Sequence ID (as determined by the conversation feature) that is visible after the command in the capture. If no such response is detected within 250 ms after the command, the `is_timeout` flag is set to true.
 
+#### Rules for `aecp_diagnostics.is_suspected_slow` (command)
+
+Set to true when the command is a retry (not the first command in the conversation) and a preceding command in the same conversation already received a response within 250 ms. This indicates the controller is suspected to be slow: it received a timely response but still sent a retry.
+
 #### Rules for `aecp_diagnostics.expert.is_unexpected_retry_command`
 
 Set to true if at least one preceding command received a response in time (<= 250 ms), or if a previous command exists and the timestamp difference with the previous command is lower than 250 ms.
@@ -100,12 +105,13 @@ Set to true if and only if:
 
 ### Dissector fields
 
-| Field                                            | Display name                 | Field Type        |
-| ------------------------------------------------ | ---------------------------- | ----------------- |
-| `aecp_diagnostics.command`                       | Command                      | Frame number      |
-| `aecp_diagnostics.response_time`                 | Response Time (ms)           | Float (generated) |
-| `aecp_diagnostics.expert.is_late_response`       | Late response error          | Expert            |
-| `aecp_diagnostics.expert.is_unexpected_response` | Is unexpected response error | Expert            |
+| Field                                            | Display name                 | Field Type          |
+| ------------------------------------------------ | ---------------------------- | ------------------- |
+| `aecp_diagnostics.command`                       | Command                      | Frame number        |
+| `aecp_diagnostics.response_time`                 | Response Time (ms)           | Float (generated)   |
+| `aecp_diagnostics.is_suspected_slow`             | Is Suspected Slow            | Boolean (generated) |
+| `aecp_diagnostics.expert.is_late_response`       | Late response error          | Expert              |
+| `aecp_diagnostics.expert.is_unexpected_response` | Is unexpected response error | Expert              |
 
 ### Dissector rules
 
@@ -118,6 +124,10 @@ The association algorithm is described in the [associated_command_frame_number](
 #### Rules for `aecp_diagnostics.response_time`
 
 Displays the response time in seconds, calculated as the timestamp difference between the response and the associated command.
+
+#### Rules for `aecp_diagnostics.is_suspected_slow` (response)
+
+Set to true when the response time exceeds 250 ms after the associated command. This indicates the responder is suspected to be slow in processing the command.
 
 #### Rules for `aecp_diagnostics.expert.is_late_response`
 
