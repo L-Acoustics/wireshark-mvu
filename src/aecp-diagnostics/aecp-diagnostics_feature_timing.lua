@@ -51,8 +51,8 @@ m._FIELD_ABBRS = {
     RESPONSE_TIME          = "aecp_diagnostics.response_time",
     IS_LATE_RESPONSE       = "aecp_diagnostics.expert.is_late_response",
     IS_UNEXPECTED_RESPONSE = "aecp_diagnostics.expert.is_unexpected_response",
-    IS_TIMEOUT             = "aecp_diagnostics.is_timeout",
-    IS_SUSPECTED_SLOW      = "aecp_diagnostics.is_suspected_slow",
+    IS_TIMEOUT             = "aecp_diagnostics.expert.is_timeout",
+    IS_SUSPECTED_SLOW      = "aecp_diagnostics.expert.is_suspected_slow",
 }
 
 -- Internal list of expert fields

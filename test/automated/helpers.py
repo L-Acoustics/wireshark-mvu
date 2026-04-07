@@ -86,6 +86,22 @@ def get_field(packets, packet_index, layer_name, field_name):
     return get_layer(packets, packet_index, layer_name).get(field_name)
 
 
+def has_expert_field(packets, packet_index, layer_name, expert_abbr):
+    """Return True if a ProtoExpert field with the given abbreviation is present.
+
+    Lua ProtoExpert items added via add_tvb_expert_info appear in tshark JSON as
+    nested objects whose key is the expert message string and whose value is a
+    dict containing a '_ws.expert' sub-dict with the expert abbreviation as a key.
+    """
+    layer = get_layer(packets, packet_index, layer_name)
+    for value in layer.values():
+        if isinstance(value, dict):
+            ws_expert = value.get("_ws.expert", {})
+            if isinstance(ws_expert, dict) and expert_abbr in ws_expert:
+                return True
+    return False
+
+
 def build_mvu_packet_hex(
     message_type,
     command_type,

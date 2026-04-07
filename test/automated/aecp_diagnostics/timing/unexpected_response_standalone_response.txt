@@ -1,0 +1,12 @@
+# AECP Diagnostics - Unexpected Response: standalone response (no command)
+# A single MVU VU_RSP with no preceding command.
+# The response is AEM/MVU and has no matching command in the capture.
+#
+# Expected: is_unexpected_response should be true for the response
+
+# GET_MILAN_INFO response (no preceding command)
+2025-01-01T00:00:00.000000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

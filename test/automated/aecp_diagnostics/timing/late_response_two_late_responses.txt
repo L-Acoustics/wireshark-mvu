@@ -1,0 +1,29 @@
+# AECP Diagnostics - Late Response: two responses for the same command, both late
+# C at 0ms, R1 at 300ms, R2 at 400ms — all with the same conversation IDs.
+# R1 gets associated with C (response_time = 300ms > 250ms -> late).
+# R2 has no associated command (no response_time -> not late).
+#
+# Expected:
+#   frame 2 (R1): is_late_response = true  (associated with C, response_time > 250ms)
+#   frame 3 (R2): is_late_response = false (no associated command)
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response 1 (300ms — late, associated with command)
+2025-01-01T00:00:00.300000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO response 2 (400ms — no associated command, R1 already took it)
+2025-01-01T00:00:00.400000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

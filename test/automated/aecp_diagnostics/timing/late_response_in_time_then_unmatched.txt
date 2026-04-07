@@ -1,0 +1,28 @@
+# AECP Diagnostics - Late Response: first response in time, second unmatched
+# C at 0ms, R1 at 50ms (in time, associated with C), R2 at 300ms (after 250ms but unmatched).
+# R2 is NOT associated with C (R1 already took C's association in the same conversation).
+#
+# Expected:
+#   frame 2 (R1, 50ms):  is_late_response = false (associated, in time)
+#   frame 3 (R2, 300ms): is_late_response = false (no associated command, even though >250ms)
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response 1 (50ms — in time, associated with command)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO response 2 (300ms — R1 already took the association, R2 is unmatched)
+2025-01-01T00:00:00.300000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

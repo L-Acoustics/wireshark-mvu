@@ -1,0 +1,31 @@
+# AECP Diagnostics - Unexpected Response: multiple conversations, only some matched
+# Conversation A (seq=0): command + response -> associated (not unexpected)
+# Conversation B (seq=1): response only      -> no matching command (unexpected)
+#
+# seq_id field is at bytes 34-35 (offset 0x22-0x23 in Ethernet frame)
+#
+# Expected:
+#   frame 1 (cmd, seq=0): no unexpected_response field (is a command)
+#   frame 2 (rsp, seq=0): is_unexpected_response = false
+#   frame 3 (rsp, seq=1): is_unexpected_response = true
+
+# GET_MILAN_INFO command (seq=0)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (seq=0, 50ms later — matches cmd above)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO response (seq=1, 100ms — no matching command with seq=1)
+2025-01-01T00:00:00.100000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 01 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

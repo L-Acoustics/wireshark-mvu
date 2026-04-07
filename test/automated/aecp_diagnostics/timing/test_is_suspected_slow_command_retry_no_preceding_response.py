@@ -16,12 +16,12 @@ def test_no_lua_errors(tmp_path, tshark_env):
 def test_first_command_is_not_suspected_slow(tmp_path, tshark_env):
     """The first command should not be suspected slow."""
     packets = dissect_file(DATA_FILE, tmp_path, tshark_env)
-    is_suspected_slow = get_field(packets, 0, "aecp_diagnostics", "aecp_diagnostics.is_suspected_slow")
+    is_suspected_slow = get_field(packets, 0, "aecp_diagnostics", "aecp_diagnostics.expert.is_suspected_slow")
     assert is_suspected_slow == "0"
 
 
 def test_retry_command_is_not_suspected_slow(tmp_path, tshark_env):
     """The retry command should not be suspected slow (no preceding response in time)."""
     packets = dissect_file(DATA_FILE, tmp_path, tshark_env)
-    is_suspected_slow = get_field(packets, 1, "aecp_diagnostics", "aecp_diagnostics.is_suspected_slow")
+    is_suspected_slow = get_field(packets, 1, "aecp_diagnostics", "aecp_diagnostics.expert.is_suspected_slow")
     assert is_suspected_slow == "0"
