@@ -404,6 +404,51 @@ function m.ProcessConversationMetadata(conversation)
 		end
 	end
 
+	--
+	-- Step 9: Is suspected slow
+	--
+
+	-- For commands: suspected slow when a retry is sent but a preceding command
+	-- already received a response within 250ms (controller is slow)
+	local preceding_command_got_response_in_time = false
+	for i=1,#messages do
+		local message = messages[i]
+		if IsCommand(message) then
+			local command = message
+			-- A command is suspected slow if it is a retry and a preceding
+			-- command already received a response within the timeout duration
+			if command.metadata.is_retry_command and preceding_command_got_response_in_time then
+				command.metadata.is_suspected_slow = true
+			else
+				command.metadata.is_suspected_slow = false
+			end
+			-- Check if this command got a response in time
+			if command.metadata.associated_response_frame_number then
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							preceding_command_got_response_in_time = true
+						end
+						break
+					end
+				end
+			end
+		elseif IsResponse(message) then
+			local response = message
+			-- A response is suspected slow if it arrived after the timeout duration
+			if response.metadata.response_time
+			and response.metadata.response_time > RESPONSE_TIMEOUT_DURATION_SECONDS
+			then
+				response.metadata.is_suspected_slow = true
+			else
+				response.metadata.is_suspected_slow = false
+			end
+		end
+	end
+
 	-- Return true of the conversaiton has errors
 	return HasErrors()
 

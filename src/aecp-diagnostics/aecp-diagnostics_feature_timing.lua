@@ -52,6 +52,7 @@ m._FIELD_ABBRS = {
     IS_LATE_RESPONSE       = "aecp_diagnostics.expert.is_late_response",
     IS_UNEXPECTED_RESPONSE = "aecp_diagnostics.expert.is_unexpected_response",
     IS_TIMEOUT             = "aecp_diagnostics.is_timeout",
+    IS_SUSPECTED_SLOW      = "aecp_diagnostics.is_suspected_slow",
 }
 
 -- Internal list of expert fields
@@ -83,6 +84,17 @@ function m.DeclareFields()
 	-- Is Timeout
 	local field_name = "Is Timeout"
 	local field_abbr = m._FIELD_ABBRS.IS_TIMEOUT
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Is Suspected Slow
+	local field_name = "Is Suspected Slow"
+	local field_abbr = m._FIELD_ABBRS.IS_SUSPECTED_SLOW
 	m._fields[field_abbr]
 	= mFields.CreateField(
 		ProtoField.bool(
@@ -184,6 +196,17 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			end
 
 			--
+			-- Is Suspected Slow (response)
+			--
+
+			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
+			if type(is_suspected_slow)=="boolean" then
+				-- Add is_suspected_slow field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
+					:set_generated(true)
+			end
+
+			--
 			-- Unexpected response error
 			--
 
@@ -215,6 +238,17 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			if type(is_timeout)=="boolean" then
 				-- Add is_timeout field to subtree
 				subtree:add(m._fields[m._FIELD_ABBRS.IS_TIMEOUT], is_timeout)
+					:set_generated(true)
+			end
+
+			--
+			-- Is Suspected Slow (command)
+			--
+
+			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
+			if type(is_suspected_slow)=="boolean" then
+				-- Add is_suspected_slow field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
 					:set_generated(true)
 			end
 
