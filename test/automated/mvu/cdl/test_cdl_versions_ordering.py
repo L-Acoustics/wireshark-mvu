@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 MVU_SPECS_LUA = (
-    Path(__file__).resolve().parent.parent.parent.parent
+    Path(__file__).resolve().parent.parent.parent.parent.parent
     / "src"
     / "common"
     / "mvu_specs.lua"

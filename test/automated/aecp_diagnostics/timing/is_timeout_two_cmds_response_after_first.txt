@@ -1,0 +1,27 @@
+# AECP Diagnostics - Is Timeout: Two commands, response after first
+# Two VU commands with same IDs, response 50ms after first command
+# C1 at 0ms, R at 50ms, C2 at 300ms
+#
+# Expected: is_timeout should be false for C1 (response within 250ms)
+#           is_timeout should be true for C2 (no response)
+
+# GET_MILAN_INFO command 1
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (50ms after first command)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO command 2 (retry, 300ms after first)
+2025-01-01T00:00:00.300000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
