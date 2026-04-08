@@ -3,22 +3,22 @@
 # response's controller entity ID, so they are in different conversations and the
 # response has no associated command.
 #
-# controller_entity_id last 2 bytes are at bytes 32-33 (offset 0x20-0x21).
-# Standard: 00 82 (as part of row 0x0020)
-# Modified: 00 ff
+# controller_entity_id last byte is at byte 33 (offset 0x21).
+# Standard: 2a (as part of row 0x0020)
+# Modified: ff
 #
 # Expected: is_unexpected_response = true for the response
 
-# GET_MILAN_INFO command (controller EID last byte changed to 0xff)
+# AEM command (READ_DESCRIPTOR, controller EID last byte changed to 0xff)
 2025-01-01T00:00:00.000000
-0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
-0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 ff 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 ff 00 00 00 04 00 00 00 00 00 00 00 00 00 00
 0030  00 00 00 00 00 00 00 00 00 00 00 00
 
-# GET_MILAN_INFO response (standard controller EID)
+# AEM response (READ_DESCRIPTOR, standard controller EID)
 2025-01-01T00:00:00.050000
-0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
-0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
-0030  00 01 00 00 00 00 01 01 00 00 00 00
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

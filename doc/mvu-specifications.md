@@ -187,9 +187,20 @@ The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protoc
 
 ### Dissector fields
 
-> No additional fields
+| Field                            | Display name              | Field Type | Milan protocol minimum version |
+| -------------------------------- | ------------------------- | ---------- | ------------------------------ |
+| `mvu.expert.unexpected_response` | Unexpected response error | Expert     | 1.0                            |
 
 ### Dissector rules
+
+#### Rules for `mvu.expert.unexpected_response`
+
+This expert field is added to the tree with severity level set to Error when the response has no associated command and the Unsolicited Response flag is not set.
+
+###### Example
+
+    ▼ Milan Vendor Unique (Response)
+      ► No matching command found for this response
 
 The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protocol and inserted in the name of the MVU section in the packet tree.
 

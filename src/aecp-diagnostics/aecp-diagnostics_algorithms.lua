@@ -24,6 +24,7 @@
 
 -- Require dependency modules
 local mIEEE17221Specs        = require("ieee17221_specs")
+local mIEEE17221Fields       = require("ieee17221_fields")
 local mMvuSpecs              = require("mvu_specs")
 local mFeatureTiming         = require("aecp-diagnostics_feature_timing")
 local mfeatureRetryCommands  = require("aecp-diagnostics_feature_retry-commands")
@@ -75,11 +76,12 @@ function m.ProcessConversationMetadata(conversation)
 		return mMvuSpecs.IsMvuMessage(message.type)
 	end
 
-	--- Determines if the message is en AEM message
+	--- Determines if the message is an unsolicited AECP response
 	--- @param message table
 	--- @return boolean result
-	local function IsAemMessage(message)
-		return mIEEE17221Specs.IsAemMessage(message.type)
+	local function IsUnsolicitedResponse(message)
+		local unsolicited_flag = mIEEE17221Fields.GetUnsolicitedFlag()
+		return unsolicited_flag == true
 	end
 
 	-- Working variables
@@ -216,9 +218,11 @@ function m.ProcessConversationMetadata(conversation)
 		if IsResponse(message) then
 			local response = message
 			-- If the message has no associated command
-			-- and the message is an AEM or MVU message
+			-- and the message is not an MVU message
+			-- (MVU messages can be received without command with their Unsolicited Response flag set)
 			if not response.metadata.associated_command_frame_number
-			and (IsAemMessage(response) or response.metadata.is_mvu_message)
+			and not IsMvuMessage(response)
+			and not IsUnsolicitedResponse(response)
 			then
 				-- The response is an unexpected response
 				response.metadata.is_unexpected_response = true

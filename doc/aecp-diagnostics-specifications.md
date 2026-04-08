@@ -138,7 +138,7 @@ This expert field is added to the tree with severity level set to Error when the
 Set to true if and only if:
 
 - the response has no associated command
-- and the command is associated to one of the following protocols: AEM, MVU
+- and the message is not an MVU message (MVU unexpected responses are detected by the MVU dissector, see `mvu.expert.unexpected_response`)
 - and the Unsolicited Response flag is not set
 
 ---

@@ -102,12 +102,72 @@ def has_expert_field(packets, packet_index, layer_name, expert_abbr):
     return False
 
 
+def _format_packet_hex(packet, timestamp=None):
+    """Format a raw packet bytearray as a text2pcap hex dump."""
+    # Pad to minimum Ethernet frame size (60 bytes without FCS)
+    if len(packet) < 60:
+        packet += bytes(60 - len(packet))
+
+    lines = []
+    if timestamp:
+        lines.append(timestamp)
+    for offset in range(0, len(packet), 16):
+        chunk = packet[offset : offset + 16]
+        hex_str = " ".join(f"{b:02x}" for b in chunk)
+        lines.append(f"{offset:04x}  {hex_str}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _build_aecp_common(
+    message_type, control_data_length, sequence_id=1,
+    target_eid_bytes=None, controller_eid_bytes=None,
+):
+    """Build the common AECP header bytes (Ethernet + AVTP + target EID).
+
+    Returns:
+        Tuple of (packet bytearray, controller_eid bytes, seq_id bytes).
+    """
+    # MAC addresses
+    is_command = message_type in (0, 2, 4, 6, 8, 14)
+    if is_command:  # controller -> target
+        dst_mac = bytes([0x00, 0x1B, 0x92, 0x02, 0x23, 0x3B])
+        src_mac = bytes([0x00, 0xE0, 0x4C, 0x40, 0x90, 0x2A])
+    else:  # target -> controller
+        dst_mac = bytes([0x00, 0xE0, 0x4C, 0x40, 0x90, 0x2A])
+        src_mac = bytes([0x00, 0x1B, 0x92, 0x02, 0x23, 0x3B])
+
+    subtype = 0xFB  # AECP
+    sv_ver_msgtype = message_type & 0x0F
+    status_cdl = control_data_length & 0x7FF
+
+    target_eid = target_eid_bytes or bytes(
+        [0x00, 0x1B, 0x92, 0xFF, 0xFE, 0x02, 0x23, 0x3B],
+    )
+    controller_eid = controller_eid_bytes or bytes(
+        [0x00, 0xE0, 0x4C, 0xFF, 0xFE, 0x40, 0x90, 0x2A],
+    )
+    seq_id_bytes = sequence_id.to_bytes(2, "big")
+
+    packet = bytearray()
+    packet += dst_mac + src_mac
+    packet += bytes([0x22, 0xF0])  # EtherType (IEEE 1722 AVTP)
+    packet += bytes([subtype, sv_ver_msgtype])
+    packet += status_cdl.to_bytes(2, "big")
+    packet += target_eid
+
+    return packet, controller_eid, seq_id_bytes
+
+
 def build_mvu_packet_hex(
     message_type,
     command_type,
     control_data_length,
     timestamp=None,
     sequence_id=1,
+    unsolicited=False,
+    target_eid_bytes=None,
+    controller_eid_bytes=None,
 ):
     """
     Build a text2pcap hex dump for a single MVU packet.
@@ -118,61 +178,80 @@ def build_mvu_packet_hex(
         control_data_length: The CDL value to encode in the packet.
         timestamp: Optional ISO timestamp (e.g. '2025-01-01T00:00:00.000000').
         sequence_id: Sequence ID (default 1).
+        unsolicited: If True, set the unsolicited response bit (bit 15 of
+            command_type word). Only meaningful for VU_RSP.
+        target_eid_bytes: Optional 8-byte target entity ID override.
+        controller_eid_bytes: Optional 8-byte controller entity ID override.
 
     Returns:
         Hex dump text suitable for text2pcap input.
     """
-    # MAC addresses
-    if message_type == 6:  # VU_CMD: controller -> target
-        dst_mac = bytes([0x00, 0x1B, 0x92, 0x02, 0x23, 0x3B])
-        src_mac = bytes([0x00, 0xE0, 0x4C, 0x40, 0x90, 0x2A])
-    else:  # VU_RSP: target -> controller
-        dst_mac = bytes([0x00, 0xE0, 0x4C, 0x40, 0x90, 0x2A])
-        src_mac = bytes([0x00, 0x1B, 0x92, 0x02, 0x23, 0x3B])
-
-    # IEEE 1722 AVTP common header
-    subtype = 0xFB  # AECP
-    sv_ver_msgtype = message_type & 0x0F
-
-    # Status (5 bits, value 0) + CDL (11 bits)
-    status_cdl = control_data_length & 0x7FF
-
-    # IEEE 1722.1 fields
-    target_eid = bytes([0x00, 0x1B, 0x92, 0xFF, 0xFE, 0x02, 0x23, 0x3B])
-    controller_eid = bytes([0x00, 0xE0, 0x4C, 0xFF, 0xFE, 0x40, 0x90, 0x2A])
-    seq_id_bytes = sequence_id.to_bytes(2, "big")
+    packet, controller_eid, seq_id_bytes = _build_aecp_common(
+        message_type, control_data_length, sequence_id,
+        target_eid_bytes, controller_eid_bytes,
+    )
     vu_protocol_id = bytes([0x00, 0x1B, 0xC5, 0x0A, 0xC1, 0x00])  # MVU
 
     # MVU payload: command type (2 bytes) + zero-filled remaining
-    cmd_type_bytes = command_type.to_bytes(2, "big")
+    cmd_type_word = command_type | (0x8000 if unsolicited else 0)
+    cmd_type_bytes = cmd_type_word.to_bytes(2, "big")
     mvu_overhead = 8 + 2 + 6  # controller_eid + seq_id + vu_protocol_id
     mvu_payload_len = max(0, control_data_length - mvu_overhead)
     remaining = max(0, mvu_payload_len - 2)
 
-    # Assemble packet
-    packet = bytearray()
-    packet += dst_mac + src_mac
-    packet += bytes([0x22, 0xF0])  # EtherType (IEEE 1722 AVTP)
-    packet += bytes([subtype, sv_ver_msgtype])
-    packet += status_cdl.to_bytes(2, "big")
-    packet += target_eid
     packet += controller_eid + seq_id_bytes + vu_protocol_id
     packet += cmd_type_bytes + bytes(remaining)
 
-    # Pad to minimum Ethernet frame size (60 bytes without FCS)
-    if len(packet) < 60:
-        packet += bytes(60 - len(packet))
+    return _format_packet_hex(packet, timestamp)
 
-    # Format as text2pcap hex dump
-    lines = []
-    if timestamp:
-        lines.append(timestamp)
-    for offset in range(0, len(packet), 16):
-        chunk = packet[offset : offset + 16]
-        hex_str = " ".join(f"{b:02x}" for b in chunk)
-        lines.append(f"{offset:04x}  {hex_str}")
-    lines.append("")
-    return "\n".join(lines)
+
+def build_aem_packet_hex(
+    message_type,
+    command_type,
+    control_data_length,
+    timestamp=None,
+    sequence_id=1,
+    target_eid_bytes=None,
+    controller_eid_bytes=None,
+):
+    """
+    Build a text2pcap hex dump for a single AEM (AECP Entity Model) packet.
+
+    Args:
+        message_type: 0 for AEM_CMD, 1 for AEM_RSP.
+        command_type: AEM command type (e.g. 0x0004 for READ_DESCRIPTOR).
+        control_data_length: The CDL value to encode in the packet.
+        timestamp: Optional ISO timestamp (e.g. '2025-01-01T00:00:00.000000').
+        sequence_id: Sequence ID (default 1).
+        target_eid_bytes: Optional 8-byte target entity ID override.
+        controller_eid_bytes: Optional 8-byte controller entity ID override.
+
+    Returns:
+        Hex dump text suitable for text2pcap input.
+    """
+    packet, controller_eid, seq_id_bytes = _build_aecp_common(
+        message_type, control_data_length, sequence_id,
+        target_eid_bytes, controller_eid_bytes,
+    )
+
+    # AEM payload: u_flag(1 bit) + command_type(15 bits) + zero-filled remaining
+    cmd_type_bytes = command_type.to_bytes(2, "big")
+    aem_overhead = 8 + 2 + 2  # controller_eid + seq_id + command_type
+    remaining = max(0, control_data_length - aem_overhead)
+
+    packet += controller_eid + seq_id_bytes
+    packet += cmd_type_bytes + bytes(remaining)
+
+    return _format_packet_hex(packet, timestamp)
+
+
+# ── AEM constants ──────────────────────────────────────────────────────────
+
+AEM_CMD = 0  # AEM_COMMAND message type
+AEM_RSP = 1  # AEM_RESPONSE message type
+
+# AEM command type codes (from IEEE 1722.1)
+AEM_CMD_READ_DESCRIPTOR = 0x0004
 
 
 # ── MVU constants ──────────────────────────────────────────────────────────

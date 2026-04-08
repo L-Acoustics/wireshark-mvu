@@ -7,23 +7,23 @@
 #   frame 2 (R1, seq=0): is_unexpected_response = false (associated with C)
 #   frame 3 (R2, seq=0): is_unexpected_response = true  (no matching command left)
 
-# GET_MILAN_INFO command (seq=0)
+# AEM command (READ_DESCRIPTOR, seq=0)
 2025-01-01T00:00:00.000000
-0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
-0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
 0030  00 00 00 00 00 00 00 00 00 00 00 00
 
-# GET_MILAN_INFO response 1 (50ms — associated with command)
+# AEM response 1 (READ_DESCRIPTOR, 50ms — associated with command)
 2025-01-01T00:00:00.050000
-0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
-0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
-0030  00 01 00 00 00 00 01 01 00 00 00 00
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
 
-# GET_MILAN_INFO response 2 (100ms — no associated command, R1 already took it)
+# AEM response 2 (READ_DESCRIPTOR, 100ms — no associated command, R1 already took it)
 2025-01-01T00:00:00.100000
-0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
-0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
-0030  00 01 00 00 00 00 01 01 00 00 00 00
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

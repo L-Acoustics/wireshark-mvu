@@ -56,6 +56,7 @@ m._FIELD_NAMES = {
     CONTROL_DATA_LENGTH_ERROR   = "mvu.expert.control_data_length_error",
     CONTROL_DATA_LENGTH_WARNING = "mvu.expert.control_data_length_warning",
     COMMAND_STATUS_ERROR        = "mvu.expert.command_status_error",
+    UNEXPECTED_RESPONSE         = "mvu.expert.unexpected_response",
 }
 
 -- Internal list of expert fields
@@ -178,6 +179,10 @@ function m.DeclareFields()
 	-- Command status error
 	local command_status_error = ProtoExpert.new(m._FIELD_NAMES.COMMAND_STATUS_ERROR, "Command Status error", expert.group.PROTOCOL, expert.severity.ERROR)
 	m._experts[m._FIELD_NAMES.COMMAND_STATUS_ERROR] = mFields.CreateExpertField(m._FIELD_NAMES.COMMAND_STATUS_ERROR, command_status_error)
+
+	-- Unexpected response error
+	local unexpected_response_error = ProtoExpert.new(m._FIELD_NAMES.UNEXPECTED_RESPONSE, "Unexpected response error", expert.group.PROTOCOL, expert.severity.ERROR)
+	m._experts[m._FIELD_NAMES.UNEXPECTED_RESPONSE] = mFields.CreateExpertField(m._FIELD_NAMES.UNEXPECTED_RESPONSE, unexpected_response_error)
 
 end
 
@@ -439,6 +444,20 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	else
 		-- Get the possible error message generated during the registering of this message on first visit
 		register_error_message = mConversations.GetRegisterErrorMessageForFrame(pinfo.number)
+
+		-- Check for unexpected response (response without matching command and without unsolicited flag)
+		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE
+		and m._unsolicited_response ~= true
+		then
+			-- Check if there is a matching command in the conversation
+			local matching_command = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+			if not matching_command then
+				-- No matching command found for this response
+				local error_message = "No matching command found for this response"
+				subtree:add_tvb_expert_info(m._experts[m._FIELD_NAMES.UNEXPECTED_RESPONSE], buffer(m._mvu_payload_start, m._mvu_payload_length), error_message)
+				table.insert(errors, error_message)
+			end
+		end
 	end
 
 	-- In case of message registering error

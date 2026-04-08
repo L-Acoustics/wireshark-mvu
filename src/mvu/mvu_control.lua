@@ -144,7 +144,7 @@ function m.InsertCommandStatusErrorIfAny(buffer, subtree, existing_errors, exist
 		return errors, true, existing_warnings
 
 	-- If the status code is unknown
-	elseif (mMvuSpecs.MVU_STATUS_CODES[status_code] == nil) then
+	elseif status_code ~= nil and (mMvuSpecs.MVU_STATUS_CODES[status_code] == nil) then
 		-- Insert message in the subtree
 		local error_message = "Unknown status code ("..status_code.."). Consider updating this plugin."
 		subtree:add_tvb_expert_info(f_command_status_error, buffer(16, 1), error_message)
