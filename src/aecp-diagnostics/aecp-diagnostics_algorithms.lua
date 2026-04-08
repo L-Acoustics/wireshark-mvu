@@ -320,21 +320,21 @@ function m.ProcessConversationMetadata(conversation)
 			if command.metadata.associated_response_frame_number
 			or command.metadata.is_unexpected_retry_command
 			then
-				command.metadata.has_missing_retry = false
-				ClearError(command.metadata.frame_number, "has_missing_retry")
+				command.metadata.has_missing_retry_command = false
+				ClearError(command.metadata.frame_number, "has_missing_retry_command")
 			-- If the current command has no associated response
 			else
 				-- If there are no following commands,
 				-- then the current command has missing retry
-				command.metadata.has_missing_retry = true
-				SetError(command.metadata.frame_number, "has_missing_retry")
+				command.metadata.has_missing_retry_command = true
+				SetError(command.metadata.frame_number, "has_missing_retry_command")
 				-- If there are following commands,
 				-- then the current command does not have missing retry
 				for k=i+1,#messages do
 					local following_message = messages[k]
 					if IsCommand(following_message) then
-						command.metadata.has_missing_retry = false
-						ClearError(command.metadata.frame_number, "has_missing_retry")
+						command.metadata.has_missing_retry_command = false
+						ClearError(command.metadata.frame_number, "has_missing_retry_command")
 						break
 					end
 				end
