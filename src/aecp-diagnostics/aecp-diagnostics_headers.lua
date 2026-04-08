@@ -25,7 +25,7 @@
 -- Require dependency modules
 local mProto = require("aecp-diagnostics_proto")
 local mFields = require("aecp-diagnostics_fields")
-local mConversations = require("aecp-diagnostics_conversations")
+local mConversations = require("conversations")
 
 -- Init the module object to return
 local m = {}

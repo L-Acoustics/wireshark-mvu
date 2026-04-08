@@ -25,7 +25,7 @@
 -- Require dependency modules
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 local mHelpers         = require("helpers")
 
 -- Init module object

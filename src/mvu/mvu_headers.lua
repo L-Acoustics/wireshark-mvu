@@ -31,7 +31,7 @@ local mIEEE17221Fields = require("ieee17221_fields")
 local mIEEE17221Specs = require("ieee17221_specs")
 local mHelpers = require("helpers")
 local mIEEE8023Specs = require("ieee8023_specs")
-local mConversations = require("mvu_conversations")
+local mConversations = require("conversations")
 
 -- Init the module object to return
 local m = {}
@@ -382,7 +382,7 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	then
 
 		-- Get information about the initial command using the conversations module
-		local initial_command_data = mConversations.GetConversationMessageData(mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+		local initial_command_data = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
 
 		-- If initial command data was found
 		if type(initial_command_data) == "table" then
@@ -432,7 +432,7 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 		}
 
 		-- Register message and metadata
-		register_error_message = mConversations.RegisterMessage(message_metadata, pinfo.number)
+		register_error_message = mConversations.RegisterMessageByType(pinfo, message_metadata)
 
 	-- If we have already visited the packet
 	else
@@ -501,7 +501,7 @@ function m.WritePacketInfo(pinfo, errors)
 	and status_code == mIEEE17221Specs.AECP_STATUS_CODES.NOT_IMPLEMENTED -- Use AECP_STATUS_CODES as we are still at the general VENDOR_UNIQUE level of the header
 	then
 		-- Find the initial command in the conversations
-		local initial_command_data = mConversations.GetConversationMessageData(mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+		local initial_command_data = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
 
 		-- If initial command data was found
 		if type(initial_command_data) == "table" then

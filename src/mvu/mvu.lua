@@ -36,7 +36,7 @@ local mSystemUniqueId = require("mvu_feature_system_unique_id")
 local mClockReferenceInfo = require("mvu_feature_clock_reference_info")
 local mBindStream = require("mvu_feature_bind_stream")
 local mStreamInfoEx = require("mvu_feature_stream_info_ex")
-local mConversations = require("mvu_conversations")
+local mConversations = require("conversations")
 local mControl = require("mvu_control")
 local mCompatibility = require("mvu_compatibility")
 

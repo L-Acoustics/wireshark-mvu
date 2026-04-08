@@ -44,9 +44,6 @@ m._minimum_time_space_between_conversations_in_seconds = 2.0
 -- Private Members --
 ---------------------
 
---- Table of information stored per AECP conversation
--- m._conversations = {}
-
 --- Multiple-level table of messages, sorted by:
 --- Level 0: conversation type ("AEM" or "VENDOR_UNIQUE")
 --- Level 1: AECP Controller Entity ID
@@ -164,7 +161,7 @@ function m.AddMessageMetadataToConversation(pinfo, message_metadata)
 
 end
 
---- Add/merge root metadata to an existing conevrsation
+--- Add/merge root metadata to an existing conversation
 --- @param pinfo any Packet info (Pinfo object, see: https://www.wireshark.org/docs/wsdg_html_chunked/lua_module_Pinfo.html#lua_class_Pinfo)
 --- @param root_metadata table Table containing the data that we want to store for this conversation
 function m.AddRootMetadataToConversation(pinfo, root_metadata)
@@ -317,7 +314,7 @@ function m.GetConversationKeys(pinfo)
 
 	-- Packet info
 	if type(pinfo) ~= "userdata" and type(pinfo) ~= "table" then
-		print("AddMessageMetadataToConversation(): pinfo type error")
+		print("GetConversationKeys(): pinfo type error")
 		return
 	end
 
@@ -325,7 +322,7 @@ function m.GetConversationKeys(pinfo)
 
 	-- Timestamp
 	if type(timestamp) ~= "number" then
-		print("AddMessageMetadataToConversation(): timestamp type error")
+		print("GetConversationKeys(): timestamp type error")
 		return
 	end
 
@@ -340,10 +337,10 @@ function m.GetConversationKeys(pinfo)
 
 	-- Message type
 	if type(message_type) ~= "number" then
-		print("GetConversationKey(): message_type type error")
+		print("GetConversationKeys(): message_type type error")
 		return
 	elseif mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type] == nil then
-		print("GetConversationKey(): message_type enum error", type(mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type]))
+		print("GetConversationKeys(): message_type enum error", type(mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type]))
 		return
 	end
 
@@ -353,25 +350,25 @@ function m.GetConversationKeys(pinfo)
 	elseif mIEEE17221Specs.IsVendorUniqueMessage(message_type) then conversation_type = "VENDOR_UNIQUE"
 	end
 	if type(conversation_type) ~= "string" then
-		print("GetConversationKey(): unhandled conversation type")
+		print("GetConversationKeys(): unhandled conversation type")
 		return
 	end
 
 	-- Target entity ID
 	if type(target_entity_id) ~= "string" then
-		print("GetConversationKey(): target_entity_id type error")
+		print("GetConversationKeys(): target_entity_id type error")
 		return
 	end
 
 	-- Controller entity ID
 	if type(controller_entity_id) ~= "string" then
-		print("GetConversationKey(): controller_entity_id type error")
+		print("GetConversationKeys(): controller_entity_id type error")
 		return
 	end
 
 	-- Sequence ID
 	if type(sequence_id) ~= "number" then
-		print("GetConversationKey(): sequence_id type error")
+		print("GetConversationKeys(): sequence_id type error")
 		return
 	end
 
@@ -413,6 +410,111 @@ function m.GetConversationKeys(pinfo)
 
 	-- Eventually, return the tuple of keys
 	return conversation_type, controller_entity_id, target_entity_id, sequence_id, conversation_occurrence
+end
+
+--------------------------------------------------------------
+-- Convenience Methods for simple command/response matching --
+--------------------------------------------------------------
+
+--- Register a message by type into the conversation, detecting duplicate message types.
+--- This stores the message metadata in the conversation and checks if another message
+--- with the same AECP message type already exists in this conversation.
+--- @param pinfo any Packet info (Pinfo object)
+--- @param message_metadata table Table containing the data to store for this message
+--- @return string|nil error Error message in case a duplicate message type was detected
+function m.RegisterMessageByType(pinfo, message_metadata)
+
+	-----------------------------------
+	-- Validate arguments and fields --
+	-----------------------------------
+
+	-- Packet info
+	if type(pinfo) ~= "userdata" and type(pinfo) ~= "table" then
+		return
+	end
+
+	-- Data table
+	if type(message_metadata) ~= "table" then
+		return
+	end
+
+	local frame_number = pinfo.number
+	local message_type = mIEEE17221Fields.GetMessageType()
+
+	-- Validate fields
+	if type(frame_number) ~= "number" then return end
+	if type(message_type) ~= "number" then return end
+	if mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type] == nil then return end
+
+	-- Check for existing message with same type in the conversation BEFORE adding
+	local existing_messages = m.GetCurrentConversationMessages(pinfo)
+	if type(existing_messages) == "table" then
+		for fn, msg in pairs(existing_messages) do
+			if msg.type == message_type and fn ~= frame_number then
+				-- Another message with the same type already exists
+				local controller_entity_id = mIEEE17221Fields.GetControllerEntityId()
+				local sequence_id = mIEEE17221Fields.GetSequenceId()
+				local error_message = "Another packet"
+					.. (type(fn) == "number" and " (frame number "..fn..")" or "")
+					.. " with this controller entity ID ("..tostring(controller_entity_id).."),"
+					.. " sequence ID ("..tostring(sequence_id)..")"
+					.. " and message type ("..(mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type] or tostring(message_type))..")"
+					.. " was already parsed."
+
+				-- Save the error message for subsequent visits
+				m._register_error_messages[frame_number] = error_message
+
+				-- Still store the message metadata
+				m.AddMessageMetadataToConversation(pinfo, message_metadata)
+
+				return error_message
+			end
+		end
+	end
+
+	-- Store the message metadata
+	m.AddMessageMetadataToConversation(pinfo, message_metadata)
+
+	return nil
+end
+
+--- Get the error message possibly generated during the call to RegisterMessageByType()
+--- when the packet was first visited
+--- @param frame_number number The frame number of the associated packet
+--- @return string|nil error Error message in case there was a problem during registering
+function m.GetRegisterErrorMessageForFrame(frame_number)
+	-- Validate argument
+	if type(frame_number) ~= "number" then
+		return
+	end
+	-- Return the error message if any
+	return m._register_error_messages[frame_number]
+end
+
+--- Get the metadata of the first message matching a specific AECP message type
+--- in the current conversation
+--- @param pinfo any Packet info (Pinfo object)
+--- @param message_type number The AECP message type to search for
+--- @return table|nil message_metadata Metadata stored for the matching message
+function m.GetConversationMessageDataByType(pinfo, message_type)
+
+	-- Get all messages in the current conversation
+	local messages = m.GetCurrentConversationMessages(pinfo)
+	if type(messages) ~= "table" then return end
+
+	-- Find the first message with matching type (lowest frame number)
+	local result = nil
+	local result_frame_number = nil
+	for fn, msg in pairs(messages) do
+		if msg.type == message_type then
+			if result_frame_number == nil or fn < result_frame_number then
+				result = msg.metadata
+				result_frame_number = fn
+			end
+		end
+	end
+
+	return result
 end
 
 -- Return module object
