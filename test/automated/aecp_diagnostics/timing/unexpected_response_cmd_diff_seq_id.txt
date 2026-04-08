@@ -3,21 +3,21 @@
 # Different seq_ids -> different conversations -> response has no associated command.
 #
 # seq_id is at bytes 34-35 (offset 0x22-0x23 in Ethernet frame).
-# Standard:  00 82 00 00  (ctrl EID last 2 bytes = 00 82, seq_id = 00 00)
-# Modified:  00 82 00 01  (seq_id = 00 01 = 1)
+# Standard:  90 2a 00 00  (ctrl EID last 2 bytes, seq_id = 00 00)
+# Modified:  90 2a 00 01  (seq_id = 00 01 = 1)
 #
 # Expected: is_unexpected_response = true for the response
 
-# GET_MILAN_INFO command (seq_id = 1)
+# AEM command (READ_DESCRIPTOR, seq_id = 1)
 2025-01-01T00:00:00.000000
-0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
-0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 01 00 1b c5 0a c1 00 00 00 00 00 00 00
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 01 00 04 00 00 00 00 00 00 00 00 00 00
 0030  00 00 00 00 00 00 00 00 00 00 00 00
 
-# GET_MILAN_INFO response (seq_id = 0, standard)
+# AEM response (READ_DESCRIPTOR, seq_id = 0, standard)
 2025-01-01T00:00:00.050000
-0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
-0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
-0030  00 01 00 00 00 00 01 01 00 00 00 00
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
