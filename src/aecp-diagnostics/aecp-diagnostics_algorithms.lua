@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -320,21 +320,21 @@ function m.ProcessConversationMetadata(conversation)
 			if command.metadata.associated_response_frame_number
 			or command.metadata.is_unexpected_retry_command
 			then
-				command.metadata.has_missing_retry = false
-				ClearError(command.metadata.frame_number, "has_missing_retry")
+				command.metadata.has_missing_retry_command = false
+				ClearError(command.metadata.frame_number, "has_missing_retry_command")
 			-- If the current command has no associated response
 			else
 				-- If there are no following commands,
 				-- then the current command has missing retry
-				command.metadata.has_missing_retry = true
-				SetError(command.metadata.frame_number, "has_missing_retry")
+				command.metadata.has_missing_retry_command = true
+				SetError(command.metadata.frame_number, "has_missing_retry_command")
 				-- If there are following commands,
 				-- then the current command does not have missing retry
 				for k=i+1,#messages do
 					local following_message = messages[k]
 					if IsCommand(following_message) then
-						command.metadata.has_missing_retry = false
-						ClearError(command.metadata.frame_number, "has_missing_retry")
+						command.metadata.has_missing_retry_command = false
+						ClearError(command.metadata.frame_number, "has_missing_retry_command")
 						break
 					end
 				end
@@ -370,6 +370,81 @@ function m.ProcessConversationMetadata(conversation)
 				if response_time > RESPONSE_TIMEOUT_DURATION_SECONDS then
 					SetError(response.metadata.frame_number, "is_late_response")
 				end
+			end
+		end
+	end
+
+	--
+	-- Step 8: Command is timeout
+	--
+
+	for i=1,#messages do
+		local message = messages[i]
+		-- If the message is a command
+		if IsCommand(message) then
+			local command = message
+			-- Default to timeout (no response found in time)
+			command.metadata.is_timeout = true
+			-- If the command has an associated response
+			if command.metadata.associated_response_frame_number then
+				-- Find the associated response in messages
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						-- Check if the response arrived within the timeout duration
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							command.metadata.is_timeout = false
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+
+	--
+	-- Step 9: Is suspected slow
+	--
+
+	-- For commands: suspected slow when a retry is sent but a preceding command
+	-- already received a response within 250ms (controller is slow)
+	local preceding_command_got_response_in_time = false
+	for i=1,#messages do
+		local message = messages[i]
+		if IsCommand(message) then
+			local command = message
+			-- A command is suspected slow if it is a retry and a preceding
+			-- command already received a response within the timeout duration
+			if command.metadata.is_retry_command and preceding_command_got_response_in_time then
+				command.metadata.is_suspected_slow = true
+			else
+				command.metadata.is_suspected_slow = false
+			end
+			-- Check if this command got a response in time
+			if command.metadata.associated_response_frame_number then
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							preceding_command_got_response_in_time = true
+						end
+						break
+					end
+				end
+			end
+		elseif IsResponse(message) then
+			local response = message
+			-- A response is suspected slow if it arrived after the timeout duration
+			if response.metadata.response_time
+			and response.metadata.response_time > RESPONSE_TIMEOUT_DURATION_SECONDS
+			then
+				response.metadata.is_suspected_slow = true
+			else
+				response.metadata.is_suspected_slow = false
 			end
 		end
 	end

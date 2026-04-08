@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -30,12 +30,13 @@ local mFields = require("mvu_fields")
 local mSpecs = require("mvu_specs")
 local mHeaders = require("mvu_headers")
 local mIEEE17221Fields = require("ieee17221_fields")
+local mIEEE8023Fields = require("ieee8023_fields")
 local mMilanInfo = require("mvu_feature_milan_info")
 local mSystemUniqueId = require("mvu_feature_system_unique_id")
 local mClockReferenceInfo = require("mvu_feature_clock_reference_info")
 local mBindStream = require("mvu_feature_bind_stream")
 local mStreamInfoEx = require("mvu_feature_stream_info_ex")
-local mConversations = require("mvu_conversations")
+local mConversations = require("conversations")
 local mControl = require("mvu_control")
 local mCompatibility = require("mvu_compatibility")
 
@@ -49,8 +50,9 @@ if not mCompatibility.IsWiresharkVersionCompatible() then
 	return
 end
 
--- Load IEEE 1722.1 fields needed for dissecting MVU packets
+-- Load IEEE 1722.1 and IEEE 802.3 fields needed for dissecting MVU packets
 mIEEE17221Fields.LoadAllFields()
+mIEEE8023Fields.LoadAllFields()
 
 -- Declare MVU fields
 mHeaders.DeclareFields()
@@ -79,6 +81,12 @@ end
 --- @param pinfo table The packet info (PInfo object, see: https://www.wireshark.org/docs/wsdg_html_chunked/lua_module_Pinfo.html#lua_class_Pinfo)
 --- @param tree table The tree on which to add the protocol items (TreeItem object, see: https://www.wireshark.org/docs/wsdg_html_chunked/lua_module_Tree.html#lua_class_TreeItem)
 function mProto.Proto.dissector(buffer, pinfo, tree)
+
+	buffer = mIEEE8023Fields.GetEthernetPayload(buffer)
+	if not buffer then
+		print("MVU dissector: Could not get Ethernet frame payload.")
+		return
+	end
 
 	-- If we are dissecting an MVU packet
 	if mControl.IsMvuPacket() then

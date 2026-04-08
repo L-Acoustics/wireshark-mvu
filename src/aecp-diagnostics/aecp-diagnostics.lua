@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -31,7 +31,7 @@ local mHeaders                   = require("aecp-diagnostics_headers")
 local mFields                    = require("aecp-diagnostics_fields")
 local mControl                   = require("aecp-diagnostics_control")
 local mCompatibility             = require("aecp-diagnostics_compatibility")
-local mConversations             = require("aecp-diagnostics_conversations")
+local mConversations             = require("conversations")
 local mFeatureAssociatedMessages = require("aecp-diagnostics_feature_associated-messages")
 local mFeatureTiming             = require("aecp-diagnostics_feature_timing")
 local mfeatureRetryCommands      = require("aecp-diagnostics_feature_retry-commands")

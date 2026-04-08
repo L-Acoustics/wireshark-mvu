@@ -1,0 +1,24 @@
+# AECP Diagnostics - Unexpected Response: command has different Target Entity ID
+# The command's target entity ID (first byte changed to 0xff) does not match the
+# response's target entity ID, so they are in different conversations and the
+# response has no associated command.
+#
+# target_entity_id is at bytes 18-25 (offset 0x12).
+# Standard: 00 1b 92 ff fe 02 23 3b
+# Modified: ff 1b 92 ff fe 02 23 3b  (first byte changed)
+#
+# Expected: is_unexpected_response = true for the response
+
+# GET_MILAN_INFO command (target EID modified — different from response)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 ff 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (standard target EID)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

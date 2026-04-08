@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -30,7 +30,7 @@ local m = {}
 ---------------------
 
 m._info = {
-	version = "0.0.1.0",
+	version = "1.0.1.0",
 	author = "L-Acoustics",
 	description = "Lua plugin for additional diagnostics information in IEEE1722.1 AECP frames in Wireshark",
 	repository = "https://github.com/L-Acoustics/wireshark-aecp-diagnostics"

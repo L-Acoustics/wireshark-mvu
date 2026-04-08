@@ -14,6 +14,7 @@ set -euo pipefail
 # Environment variables:
 #   TEST_IMAGE  - Docker image name (default: wireshark-mvu-tests)
 #   TEST_TAG    - Docker image tag  (default: latest)
+#   PYTEST_ADDOPTS - Optional override for pytest addopts (default: '-p no:cacheprovider')
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -32,10 +33,15 @@ fi
 RESULTS_DIR="$REPO_ROOT/test-results"
 mkdir -p "$RESULTS_DIR"
 
+# By default disable pytest cache provider so tests run without cache.
+# Users can override by exporting PYTEST_ADDOPTS before invoking this script.
+PYTEST_ADDOPTS="${PYTEST_ADDOPTS:--p no:cacheprovider}"
+
 # Run tests with repo mounted read-only, results directory mounted read-write
 docker run --rm \
     -v "$REPO_ROOT:/workspace:ro" \
     -v "$RESULTS_DIR:/workspace/test-results:rw" \
     -e TEST_OUTPUT_DIR=/workspace/test-results \
+    -e PYTEST_ADDOPTS="$PYTEST_ADDOPTS" \
     "$FULL_IMAGE" \
     "$@"

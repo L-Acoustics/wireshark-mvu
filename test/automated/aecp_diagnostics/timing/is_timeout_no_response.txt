@@ -1,0 +1,11 @@
+# AECP Diagnostics - Is Timeout: No response
+# VU command with no response at all
+#
+# Expected: is_timeout should be true for the command
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

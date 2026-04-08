@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -26,7 +26,7 @@
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Specs  = require("ieee17221_specs")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 
 -- Init module object
 local m = {}

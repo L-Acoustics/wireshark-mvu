@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -26,7 +26,7 @@
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Specs  = require("ieee17221_specs")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 
 -- Init module object
 local m = {}
@@ -181,7 +181,7 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 
 			if message_in_conversation.metadata.has_missing_retry_command then
 				-- Build error message
-				local error_message = "Command should has been repeated as retry command"
+				local error_message = "Command should have been repeated as retry command"
 				-- Add late response error
 				subtree:add_tvb_expert_info(m._experts[m._FIELD_ABBRS.HAS_MISSING_RETRY_COMMAND], error_message)
 				-- Add error message to errors list

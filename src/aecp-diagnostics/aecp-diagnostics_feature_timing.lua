@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -26,7 +26,7 @@
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Specs  = require("ieee17221_specs")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 
 -- Init module object
 local m = {}
@@ -51,6 +51,8 @@ m._FIELD_ABBRS = {
     RESPONSE_TIME          = "aecp_diagnostics.response_time",
     IS_LATE_RESPONSE       = "aecp_diagnostics.expert.is_late_response",
     IS_UNEXPECTED_RESPONSE = "aecp_diagnostics.expert.is_unexpected_response",
+    IS_TIMEOUT             = "aecp_diagnostics.expert.is_timeout",
+    IS_SUSPECTED_SLOW      = "aecp_diagnostics.expert.is_suspected_slow",
 }
 
 -- Internal list of expert fields
@@ -74,6 +76,28 @@ function m.DeclareFields()
 	m._fields[field_abbr]
 	= mFields.CreateField(
 		ProtoField.float(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Is Timeout
+	local field_name = "Is Timeout"
+	local field_abbr = m._FIELD_ABBRS.IS_TIMEOUT
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Is Suspected Slow
+	local field_name = "Is Suspected Slow"
+	local field_abbr = m._FIELD_ABBRS.IS_SUSPECTED_SLOW
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
 			field_abbr,
 			field_name
 		)
@@ -172,6 +196,17 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			end
 
 			--
+			-- Is Suspected Slow (response)
+			--
+
+			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
+			if type(is_suspected_slow)=="boolean" then
+				-- Add is_suspected_slow field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
+					:set_generated(true)
+			end
+
+			--
 			-- Unexpected response error
 			--
 
@@ -185,6 +220,36 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 				subtree:add_tvb_expert_info(m._experts[m._FIELD_ABBRS.IS_UNEXPECTED_RESPONSE], error_message)
 				-- Add error message to errors list
 				table.insert(errors, error_message)
+			end
+
+		end
+
+		--
+		-- AECP or VENDOR UNIQUE command
+		--
+
+		if mIEEE17221Specs.IsAecpCommand(message_type) then
+
+			--
+			-- Is Timeout
+			--
+
+			local is_timeout = message_in_conversation.metadata.is_timeout
+			if type(is_timeout)=="boolean" then
+				-- Add is_timeout field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_TIMEOUT], is_timeout)
+					:set_generated(true)
+			end
+
+			--
+			-- Is Suspected Slow (command)
+			--
+
+			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
+			if type(is_suspected_slow)=="boolean" then
+				-- Add is_suspected_slow field to subtree
+				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
+					:set_generated(true)
 			end
 
 		end
