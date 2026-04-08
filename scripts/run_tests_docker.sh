@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+
+# Run Wireshark plugin tests inside Docker.
+#
+# Usage:
+#   ./scripts/run_tests_docker.sh [pytest-args...]
+#
+# Examples:
+#   ./scripts/run_tests_docker.sh                    # run all tests
+#   ./scripts/run_tests_docker.sh -k "mvu"           # run only MVU tests
+#   ./scripts/run_tests_docker.sh test/automated/mvu/ # run MVU folder only
+#
+# Environment variables:
+#   TEST_IMAGE  - Docker image name (default: wireshark-mvu-tests)
+#   TEST_TAG    - Docker image tag  (default: latest)
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+IMAGE="${TEST_IMAGE:-wireshark-mvu-tests}"
+TAG="${TEST_TAG:-latest}"
+FULL_IMAGE="$IMAGE:$TAG"
+
+# Build the image if it does not exist locally
+if ! docker image inspect "$FULL_IMAGE" >/dev/null 2>&1; then
+    echo "Image $FULL_IMAGE not found locally, building..."
+    docker build -t "$FULL_IMAGE" -f "$REPO_ROOT/test/automated/Dockerfile" "$REPO_ROOT/test/automated/"
+fi
+
+# Create output directory on host
+RESULTS_DIR="$REPO_ROOT/test-results"
+mkdir -p "$RESULTS_DIR"
+
+# Run tests with repo mounted read-only, results directory mounted read-write
+docker run --rm \
+    -v "$REPO_ROOT:/workspace:ro" \
+    -v "$RESULTS_DIR:/workspace/test-results:rw" \
+    -e TEST_OUTPUT_DIR=/workspace/test-results \
+    "$FULL_IMAGE" \
+    "$@"

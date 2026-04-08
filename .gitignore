@@ -8,3 +8,12 @@ installer/build
 # Wireshark capture files
 *.pcapng
 *.pcap
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Test results
+test-results/
