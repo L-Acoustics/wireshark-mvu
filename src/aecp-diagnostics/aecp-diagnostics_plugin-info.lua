@@ -30,7 +30,7 @@ local m = {}
 ---------------------
 
 m._info = {
-	version = "1.0.1.0",
+	version = "1.0.1.1",
 	author = "L-Acoustics",
 	description = "Lua plugin for additional diagnostics information in IEEE1722.1 AECP frames in Wireshark",
 	repository = "https://github.com/L-Acoustics/wireshark-aecp-diagnostics"
