@@ -189,6 +189,7 @@ function m.ReadMvuPayloadAndPosition(buffer)
 	local control_data_length = mIEEE17221Fields.GetControlDataLength()
 
 	-- Read payloads positions
+	-- Ethernet headers (14 bytes minimum) have already been excluded from the buffer
 	-- Packet structure:
 	--   4 bytes for IEEE1722(.1) subtype data
 	--   8 bytes for IEEE1722.1 target_entity_id

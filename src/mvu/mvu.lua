@@ -84,7 +84,7 @@ function mProto.Proto.dissector(buffer, pinfo, tree)
 
 	buffer = mIEEE8023Fields.GetEthernetPayload(buffer)
 	if not buffer then
-		print("MVU dissector: Could not get ethernet frame payload.")
+		print("MVU dissector: Could not get Ethernet frame payload.")
 		return
 	end
 

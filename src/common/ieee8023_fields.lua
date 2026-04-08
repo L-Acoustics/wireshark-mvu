@@ -43,7 +43,7 @@ m._FIELD_NAMES = {
 -- Public Methods --
 --------------------
 
---- Load all IEEE 1722.1 fields to internal memory for future access using getter methods
+--- Load all IEEE 802.3 fields to internal memory for future access using getter methods
 --- Must be called before the protocol's dissector gets called
 function m.LoadAllFields()
     m._GetField(m._FIELD_NAMES.ETH_TYPE)
@@ -59,7 +59,9 @@ function m.GetEthernetPayload(buffer)
 	local f = vlan_etype_f() or eth_type_f()
 	if not f then return nil end
 	-- Calculate payload offset based on the position and length of the Ethernet type field (which is before the payload) and return the corresponding TVB
-	local payload_offset = -f + f.len
+	-- In Wireshark Lua, applying unary minus to a FieldInfo returns the field offset within the TVB.
+	local field_offset = -f
+	local payload_offset = field_offset + f.len
 	local payload_tvb = buffer(payload_offset):tvb()
 	return payload_tvb
 end
