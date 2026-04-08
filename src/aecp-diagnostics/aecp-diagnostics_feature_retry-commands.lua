@@ -181,7 +181,7 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 
 			if message_in_conversation.metadata.has_missing_retry_command then
 				-- Build error message
-				local error_message = "Command should has been repeated as retry command"
+				local error_message = "Command should have been repeated as retry command"
 				-- Add late response error
 				subtree:add_tvb_expert_info(m._experts[m._FIELD_ABBRS.HAS_MISSING_RETRY_COMMAND], error_message)
 				-- Add error message to errors list
