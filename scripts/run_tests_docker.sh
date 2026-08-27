@@ -23,10 +23,35 @@ IMAGE="${TEST_IMAGE:-wireshark-mvu-tests}"
 TAG="${TEST_TAG:-latest}"
 FULL_IMAGE="$IMAGE:$TAG"
 
-# Build the image if it does not exist locally
-if ! docker image inspect "$FULL_IMAGE" >/dev/null 2>&1; then
-    echo "Image $FULL_IMAGE not found locally, building..."
-    docker build -t "$FULL_IMAGE" -f "$REPO_ROOT/test/automated/Dockerfile" "$REPO_ROOT/test/automated/"
+REBUILD=false
+PYTEST_ARGS=()
+
+# Parse script options
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --rebuild)
+            REBUILD=true
+            shift
+            ;;
+        *)
+            PYTEST_ARGS+=("$1")
+            shift
+            ;;
+    esac
+done
+
+# Build the image if requested or missing
+if $REBUILD || ! docker image inspect "$FULL_IMAGE" >/dev/null 2>&1; then
+    if $REBUILD; then
+        echo "Forcing rebuild of $FULL_IMAGE..."
+    else
+        echo "Image $FULL_IMAGE not found locally, building..."
+    fi
+
+    docker build \
+        -t "$FULL_IMAGE" \
+        -f "$REPO_ROOT/test/automated/Dockerfile" \
+        "$REPO_ROOT/test/automated/"
 fi
 
 # Create output directory on host
@@ -44,4 +69,4 @@ docker run --rm \
     -e TEST_OUTPUT_DIR=/workspace/test-results \
     -e PYTEST_ADDOPTS="$PYTEST_ADDOPTS" \
     "$FULL_IMAGE" \
-    "$@"
+    "${PYTEST_ARGS[@]}"
