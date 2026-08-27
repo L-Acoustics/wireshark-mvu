@@ -1,4 +1,4 @@
-# Move to installer folder
+﻿# Move to installer folder
 Set-Location -Path (Join-Path $PSScriptRoot "..\installer")
 
 # Read AzureSignTool settings from environment variables
@@ -19,40 +19,60 @@ $AzureSignToolArgs = @(
     "-td",  "sha256"
 )
 
-Write-Host "============================================================"
-Write-Host "== Building and signing installers (installer folder) =="
-Write-Host "============================================================"
+Write-Host "=========================" -ForegroundColor Yellow
+Write-Host "== Building installers ==" -ForegroundColor Yellow
+Write-Host "=========================" -ForegroundColor Yellow
 
-Write-Host "`n=== Building MVU installer ==="
+Write-Host "`n=== Building MVU installer ===" -ForegroundColor Cyan
 Write-Host "Running: makensis mvu_install.nsi"
 & makensis mvu_install.nsi
 if ($LASTEXITCODE -ne 0) { Write-Error 'makensis failed for mvu_install.nsi'; exit $LASTEXITCODE }
+# Find MVU installer in build/
+$mvuPattern = 'mvu-wireshark-plugin-*.exe'
+$mvuInstallerFile = Get-ChildItem -Path '.\build' -Filter $mvuPattern -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -ge (Get-Date).AddSeconds(-1) } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if (-not $mvuInstallerFile) {
+    Write-Error "MVU installer not found in build matching pattern $mvuPattern modified within the last second"
+    exit 1
+}
+$mvuInstaller = $mvuInstallerFile.FullName
+Write-Host "✅ Built MVU installer:" $mvuInstaller -ForegroundColor Green
 
-$mvuVersion = (Get-Content mvu_version.nsh | Select-String '!define VERSION (.+)').Matches[0].Groups[1].Value.Trim()
-$mvuInstaller = "build\mvu-wireshark-plugin-$mvuVersion-win-x64.exe"
-Write-Host "Built MVU installer:" $mvuInstaller
-
-Write-Host "`n=== Signing MVU installer ==="
-Write-Host "Running: AzureSignTool with key vault URL $kvu and certificate $kvc"
-& AzureSignTool @AzureSignToolArgs $mvuInstaller
-if ($LASTEXITCODE -ne 0) { Write-Error 'AzureSignTool failed signing MVU installer'; exit $LASTEXITCODE }
-Write-Host "Signed MVU installer successfully." -ForegroundColor Green
-
-Write-Host "`n=== Building AECP Diagnostics installer ==="
+Write-Host "`n=== Building AECP Diagnostics installer ===" -ForegroundColor Cyan
 Write-Host "Running: makensis aecp-diagnostics_install.nsi"
 & makensis aecp-diagnostics_install.nsi
 if ($LASTEXITCODE -ne 0) { Write-Error 'makensis failed for aecp-diagnostics_install.nsi'; exit $LASTEXITCODE }
+# Find MVU installer in build/
+$aecpPattern = 'aecp-diagnostics-wireshark-plugin-*.exe'
+$aecpInstallerFile = Get-ChildItem -Path '.\build' -Filter $aecpPattern -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -ge (Get-Date).AddSeconds(-1) } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if (-not $aecpInstallerFile) {
+    Write-Error "AECP installer not found in build matching pattern $aecpPattern modified within the last second"
+    exit 1
+}
+$aecpInstaller = $aecpInstallerFile.FullName
+Write-Host "✅ Built AECP installer:" $aecpInstaller -ForegroundColor Green
 
-$aecpVersion = (Get-Content aecp-diagnostics_version.nsh | Select-String '!define VERSION (.+)').Matches[0].Groups[1].Value.Trim()
-$aecpInstaller = "build\aecp-diagnostics-wireshark-plugin-$aecpVersion-win-x64.exe"
-Write-Host "Built AECP installer:" $aecpInstaller
+Write-Host "`n========================" -ForegroundColor Yellow
+Write-Host "== Signing installers ==" -ForegroundColor Yellow
+Write-Host "========================" -ForegroundColor Yellow
 
-Write-Host "`n=== Signing AECP Diagnostics installer ==="
+Write-Host "`n=== Signing MVU installer ===" -ForegroundColor Cyan
+Write-Host "Running: AzureSignTool with key vault URL $kvu and certificate $kvc"
+& AzureSignTool @AzureSignToolArgs $mvuInstaller
+if ($LASTEXITCODE -ne 0) { Write-Error "AzureSignTool failed signing MVU installer"; exit $LASTEXITCODE }
+Write-Host "✅ Signed MVU installer successfully." $mvuInstallerFile -ForegroundColor Green
+
+Write-Host "`n=== Signing AECP Diagnostics installer ===" -ForegroundColor Cyan
 Write-Host "Running: AzureSignTool with key vault URL $kvu and certificate $kvc"
 & AzureSignTool @AzureSignToolArgs $aecpInstaller
-if ($LASTEXITCODE -ne 0) { Write-Error 'AzureSignTool failed signing AECP installer'; exit $LASTEXITCODE }
-Write-Host "Signed AECP Diagnostics installer successfully." -ForegroundColor Green
+if ($LASTEXITCODE -ne 0) { Write-Error "AzureSignTool failed signing AECP installer"; exit $LASTEXITCODE }
+Write-Host "✅ Signed AECP Diagnostics installer successfully." $aecpInstallerFile -ForegroundColor Green
 
-Write-Host "`n============================================================"
-Write-Host "== All done: installers built and signed =="
-Write-Host "============================================================"
+Write-Host "`n=============================================" -ForegroundColor Green
+Write-Host "== ✅ All done: installers built and signed ==" -ForegroundColor Green
+Write-Host "=============================================" -ForegroundColor Green

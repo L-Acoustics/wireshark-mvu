@@ -14,7 +14,7 @@
 !define DESC                  "A lua-based plugin for Wireshark to help analyzing AECP Diagnostics messages of IEEE 1722.1"
 !define COMPANY               "L-Acoustics"
 !define COPYRIGHT             "(c) L-Acoustics"
-!define INST_FILE             "aecp-diagnostics-wireshark-plugin-${VERSION}-win-x64.exe"
+!define INST_FILE             "aecp-diagnostics-wireshark-plugin-${PRODUCT_VERSION}-win-x64.exe"
 !define UNINSTALL_PATH        "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME_SHORT}"
 !define UNINSTALLER_NAME      "uninstall-aecp-diagnostics-wireshark-plugin.exe"
 !define WS_UNINSTALL_PATH     "Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Wireshark"
@@ -164,7 +164,7 @@ Section "AECP Diagnostics Plugin" SEC_AECP_DIAGNOSTICS_PLUGIN
 	# Write the installation path into the registry
 	WriteRegStr HKEY_CURRENT_USER SOFTWARE\${NAME_SHORT} InstallDir "$INSTDIR"
 	WriteRegStr HKEY_CURRENT_USER "${UNINSTALL_PATH}" "DisplayName" "${PROGRAM_NAME}"
-	WriteRegStr HKEY_CURRENT_USER "${UNINSTALL_PATH}" "DisplayVersion" "${VERSION}"
+	WriteRegStr HKEY_CURRENT_USER "${UNINSTALL_PATH}" "DisplayVersion" "${PRODUCT_VERSION}"
 	WriteRegStr HKEY_CURRENT_USER "${UNINSTALL_PATH}" "InstallLocation" "$INSTDIR"
 
 	# Write the uninstall keys for Windows

@@ -30,7 +30,10 @@ local m = {}
 ---------------------
 
 m._info = {
-	version = "1.3.1.2", -- ! Also update version in /installer/mvu_version.nsh
+	-- Version format: year.week.patch (e.g. 26.16.0 means year 2026, week 16, patch 0)
+	-- !!! Also update version in /installer/mvu_version.nsh
+	version = "26.16.0",
+	-- Author information
 	author = "L-Acoustics",
 	description = "Lua plugin for dissecting Milan Vendor Unique information in IEEE1722.1 frames in Wireshark",
 	repository = "https://github.com/L-Acoustics/wireshark-mvu"
