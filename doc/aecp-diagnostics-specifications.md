@@ -91,6 +91,10 @@ Set to true if at least one preceding command received a response in time (<= 25
 
 #### Rules for `aecp_diagnostics.expert.has_missing_retry_command`
 
+A command initiated by a controller that has not received a response within 250 ms should be retried once by the controller. If in such condition there is no retry command in the capture (within the analysis window around the original command), then this expert field is set to true on the original command.
+
+This field does not apply to retry commands, only to the first command in a conversation.
+
 Set to true if and only if:
 
 - the command has no associated response
