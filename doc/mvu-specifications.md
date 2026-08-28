@@ -1,4 +1,4 @@
-# Dissector Specifications
+# Milan Vendor Unique (MVU) Dissector Specifications
 
 This document describes:
 
@@ -30,18 +30,18 @@ This document describes:
 
 ### Expected information in the packet
 
-| Field                | Protocol         | Description                                    |
-| -------------------- | ---------------- | ---------------------------------------------- |
-| timestamp            | -                | Frame timestamp in the capture file            |
-| message_type         | IEEE 1722.1 AECP | Type of the AECP message                       |
-| status               | IEEE 1722.1 AECP | MVU command status                             |
-| control_data_length  | IEEE 1722.1 AECP | Length of the Control Data payload             |
-| target_entity_id     | IEEE 1722.1 AECP | ID of the target entity                        |
-| controller_entity_id | IEEE 1722.1 AECP | ID of the controller entity                    |
-| sequence_id          | IEEE 1722.1 AECP | Controller's commands incrementing sequence ID |
-| protocol_id          | IEEE 1722.1 AECP | AECP vendor unique protocol                    |
-| u                    | MVU              | 1 for responses resulting from a notification  |
-| command_type         | MVU              | Type of the MVU command                        |
+| Field                  | Protocol         | Description                                    |
+| ---------------------- | ---------------- | ---------------------------------------------- |
+| `timestamp`            | -                | Frame timestamp in the capture file            |
+| `message_type`         | IEEE 1722.1 AECP | Type of the AECP message                       |
+| `status`               | IEEE 1722.1 AECP | MVU command status                             |
+| `control_data_length`  | IEEE 1722.1 AECP | Length of the Control Data payload             |
+| `target_entity_id`     | IEEE 1722.1 AECP | ID of the target entity                        |
+| `controller_entity_id` | IEEE 1722.1 AECP | ID of the controller entity                    |
+| `sequence_id`          | IEEE 1722.1 AECP | Controller's commands incrementing sequence ID |
+| `protocol_id`          | IEEE 1722.1 AECP | AECP vendor unique protocol                    |
+| `u`                    | MVU              | 1 for responses resulting from a notification  |
+| `command_type`         | MVU              | Type of the MVU command                        |
 
 ### Dissector fields
 
@@ -58,9 +58,7 @@ This document describes:
 | `mvu.expert.control_data_length_warning` | Control Data Length warning | Expert              | 1.0                            |
 | `mvu.expert.command_status_error`        | MVU Command Status error    | Expert              | 1.0                            |
 
-### Dissector rules
-
-#### Rules for `mvu.command`
+#### `mvu.command`
 
 Displays the name of the command type with its bytes value.
 
@@ -72,7 +70,7 @@ protocol and inserted in the name of the MVU section in the packet tree.
     ▼ Milan Vendor Unique (Command)
         Command Type: GET_MEDIA_CLOCK_REFERENCE_INFO (0x00000004)
 
-#### Rules for `mvu.status`
+#### `mvu.status`
 
 Replicates the status field from the IEEE 1722.1 protocol.
 
@@ -81,7 +79,7 @@ Replicates the status field from the IEEE 1722.1 protocol.
     ▼ Milan Vendor Unique (Command)
         Status: SUCCESS (0x00)
 
-#### Rules for `mvu.specifications_version`
+#### `mvu.specifications_version`
 
 The Milan specifications version is determined by the command_type, message_type and control_data_length values. Typically commands have a first specification version they were introduced with. Then an increased value of control_data_length is associated with a newer specifications version.
 
@@ -105,19 +103,19 @@ In version 1.3, the new control_data_length of SET_SYSTEM_UNIQUE_ID is 92 for th
         Command Type: SET_SYSTEM_UNIQUE_ID (0x00000001)
         [Version 1.3]
 
-#### Rules for `mvu.has_errors`
+#### `mvu.has_errors`
 
 This field is not displayed in the packet tree but can be used in packet filters.
 
 Its value is set to true when at least one error was detected in the packet.
 
-#### Rules for `mvu.has_warnings`
+#### `mvu.has_warnings`
 
 This field is not displayed in the packet tree but can be used in packet filters.
 
 Its value is set to true when at least one warning was detected in the packet.
 
-#### Rules for `mvu.expert.sequence_id_duplicate`
+#### `mvu.expert.sequence_id_duplicate`
 
 This expert field is added to the tree with severity level set to Error when a previous packet in the capture has the same controller_entity_id, sequence_id and message_type.
 
@@ -128,7 +126,7 @@ However, the dissector shall detect when the sequence ID of an entity is reset t
     ▼ Milan Vendor Unique (Command)
       ► Another packet (frame number 20) with this controller entity ID (0x00e04c40902a0082), sequence ID (11) and message type (VENDOR_UNIQUE_RESPONSE) was already parsed.
 
-#### Rules for `mvu.expert.control_data_length_error`
+#### `mvu.expert.control_data_length_error`
 
 This expert field is added to the tree with severity level set to Error when the control_data_length is unexpected.
 
@@ -139,7 +137,7 @@ This can happen when:
 - there are not enough bytes in the payload to satisfy the control_data_length
 - in an MVU response with the NOT_IMPLEMENTED_FLAG set to 1, the control_data_length does not have the same value as in the originating MVU command in the packet capture
 
-#### Rules for `mvu.expert.control_data_length_warning`
+#### `mvu.expert.control_data_length_warning`
 
 This expert field is added to the tree with severity level set to Error when the control_data_length is unexpected.
 
@@ -152,7 +150,7 @@ This can happen when:
     ▼ Milan Vendor Unique (Command)
       ► Control Data Length (19) is too small for an MVU message (minimum expected: 20)
 
-#### Rules for `mvu.expert.command_status_error`
+#### `mvu.expert.command_status_error`
 
 This expert field is added to the tree with severity level set to Error when the command status value is invalid.
 
@@ -170,8 +168,6 @@ This can happen when:
 ### Dissector fields
 
 > No additional fields
-
-### Dissector rules
 
 The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protocol and inserted in the name of the MVU section in the packet tree.
 
@@ -191,9 +187,7 @@ The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protoc
 | -------------------------------- | ------------------------- | ---------- | ------------------------------ |
 | `mvu.expert.unexpected_response` | Unexpected response error | Expert     | 1.0                            |
 
-### Dissector rules
-
-#### Rules for `mvu.expert.unexpected_response`
+#### `mvu.expert.unexpected_response`
 
 This expert field is added to the tree with severity level set to Error when the response has no associated command and the Unsolicited Response flag is not set.
 
@@ -217,8 +211,6 @@ The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protoc
 ### Dissector fields
 
 > No additional fields
-
-### Dissector rules
 
 > No additional rules
 
@@ -244,9 +236,7 @@ The MVU message type (Command/Response) is extracted from the IEEE 1722.1 protoc
 | `mvu.paad_certification_version`      | PAAD certification version            | String     |
 | `mvu.paad_specification_version`      | PAAD specification version            | String     |
 
-### Dissector rules
-
-#### Rules for `mvu.paad_certification_version`
+#### `mvu.paad_certification_version`
 
 This field is inserted in the tree only when its value is not 0x00000000.
 
@@ -278,8 +268,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 | `mvu.system_unique_id`      | System Unique ID      | Number (hex) |
 | `mvu.system_unique_id_name` | System Unique ID Name | String       |
 
-### Dissector rules
-
 > No additional rules
 
 ###### Example
@@ -301,8 +289,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 
 > Same as [SET_SYSTEM_UNIQUE_ID command](#set_system_unique_id-command)
 
-### Dissector rules
-
 > Same as [SET_SYSTEM_UNIQUE_ID command](#set_system_unique_id-command)
 
 ## GET_SYSTEM_UNIQUE_ID command
@@ -315,8 +301,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 
 > No additional fields
 
-### Dissector rules
-
 > No additional rules
 
 ## GET_SYSTEM_UNIQUE_ID response
@@ -328,8 +312,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 ### Dissector fields
 
 > Same as [SET_SYSTEM_UNIQUE_ID command](#set_system_unique_id-command)
-
-### Dissector rules
 
 > Same as [SET_SYSTEM_UNIQUE_ID command](#set_system_unique_id-command)
 
@@ -357,8 +339,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 | `mvu.user_mcr_priority`                    | User Media Clock Reference Priority    | Number     |
 | `mvu.media_clock.domain_name`              | Media Clock Domain Name                | String     |
 
-### Dissector rules
-
 > No additional rules
 
 ###### Example
@@ -385,8 +365,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 
 > Same as [SET_MEDIA_CLOCK_REFERENCE_INFO command](#set_media_clock_reference_info-command)
 
-### Dissector rules
-
 > Same as [SET_MEDIA_CLOCK_REFERENCE_INFO command](#set_media_clock_reference_info-command)
 
 ## GET_MEDIA_CLOCK_REFERENCE_INFO command
@@ -402,8 +380,6 @@ This field is inserted in the tree only when its value is not 0x00000000.
 | Field                    | Display name       | Field Type |
 | ------------------------ | ------------------ | ---------- |
 | `mvu.clock_domain_index` | Clock Domain Index | Number     |
-
-### Dissector rules
 
 > No additional rules
 
@@ -468,7 +444,7 @@ This field is inserted in the tree only when its value is not 0x00000000.
         Talker Entity ID: 0x123456789abcdef0
         Talker Stream Index: 1
 
-#### Rules for `mvu.expert.descriptor_type_error`
+#### `mvu.expert.descriptor_type_error`
 
 This field is inserted when value of `mvu.descriptor_type` is not set to STREAM_INPUT (0x0005).
 
@@ -501,7 +477,7 @@ Additional fields:
 
 ### Dissector rules
 
-#### Rules for `mvu.expert.response_replicates_command_values_error`
+#### `mvu.expert.response_replicates_command_values_error`
 
 This field is inserted if any field in the response is not set to the same value as in the command.
 
@@ -547,7 +523,7 @@ This field is inserted if any field in the response is not set to the same value
         Descriptor Type: STREAM_INPUT (0x0005)
         Descriptor Index: 0
 
-#### Rules for `mvu.expert.descriptor_type_error`
+#### `mvu.expert.descriptor_type_error`
 
 This field is inserted when value of `mvu.descriptor_type` is not set to STREAM_INPUT (0x0005).
 
@@ -578,7 +554,7 @@ Additional fields:
 
 ### Dissector rules
 
-#### Rules for `mvu.expert.response_replicates_command_values_error`
+#### `mvu.expert.response_replicates_command_values_error`
 
 This field is inserted if any field in the response is not set to the same value as in the command.
 
@@ -646,7 +622,7 @@ This field is inserted if any field in the response is not set to the same value
         Probing Status: PROBING_ACTIVE (2)
         ACMP Status: TALKER_DEST_MAC_FAIL (3)
 
-#### Rules for `mvu.expert.descriptor_type_error`
+#### `mvu.expert.descriptor_type_error`
 
 This field is inserted when value of `mvu.descriptor_type` is not set to STREAM_INPUT (0x0005).
 

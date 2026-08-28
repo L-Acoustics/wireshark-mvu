@@ -1,15 +1,83 @@
-# AECP Diagnostics - Has Missing Retry Command Test
-# A single command with no response and no retry follow-up
-#
-# Sequence:
-#   Frame 1: VU command at t=0 (no response, no more commands)
-#
-# Expected: The command should be flagged as has_missing_retry_command
-# because it received no response and was not retried.
+#####################################################
+# AECP Diagnostics - Has Missing Retry Command Test #
+#####################################################
 
-# GET_MILAN_INFO command (no response, no retry)
-2025-01-01T00:00:00.000000
+# Sequence 1: lonely command
+#   t=0.000 - Command 1.1 / Expected: true
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:10.000000
 0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
 0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
-0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0020  00 82 00 10 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# Sequence 2: one retry before 250 ms
+#   t=0.000 - Command 2.1 / Expected: false
+#   t=0.010 - Command 2.2 / Expected: false
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:20.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 20 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:20.010000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 20 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# Sequence 3: one retry after 250 ms but within scope window
+#   t=0.000 - Command 3.1 / Expected: false
+#   t=0.251 - Command 3.2 / Expected: false
+#   t=0.000 - Command 4.1 / Expected: false
+#   t=1.990 - Command 4.2 / Expected: false
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:30.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 30 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:30.251000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 30 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:31.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 31 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:32.990000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 31 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# Sequence 3: one retry outside scope window
+#   t=0.000 - Command 5.1 / Expected: true
+#   t=2.100 - Command 5.2 / Expected: true
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:40.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 40 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command
+2025-01-01T00:00:42.100000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 40 00 1b c5 0a c1 00 00 00 00 00 00 00
 0030  00 00 00 00 00 00 00 00 00 00 00 00

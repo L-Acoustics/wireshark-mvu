@@ -17,9 +17,20 @@ Once installed in Wireshark, the plugins add information to packet details, and 
 
 For instance, packets having errors can be selected using the following display filter: `mvu.has_errors || aecp-diagnostics.has_errors`
 
-#### Disclaimer: Impact on performance
+## Disclaimers
 
-The AECP Diagnostics plugin can significantly slow down the parsing of paquets in Wireshark due to the amount of processing it adds.
+### Impact on performance
+
+The AECP Diagnostics plugin can significantly slow down the parsing of packets in Wireshark due to the amount of processing it adds.
+
+## Documentation
+
+The specifications of the AECP Diagnostics and MVU plugins are described in:
+
+- [doc/aecp-diagnostics-specifications.md](doc/aecp-diagnostics-specifications.md).
+- [doc/mvu-specifications.md](doc/mvu-specifications.md).
+
+These documents describe the list of all dissector fields, their display names, and the rules applied to display logic and errors detection.
 
 ## Requirements
 
@@ -82,7 +93,7 @@ To manually install on macOS or Linux, copy .lua files of the repository from th
 
 #### On Atari
 
-_Wireshark is not compatible with this platform._
+_Wireshark is not compatible with this platform, sorry._
 
 ## Testing
 
