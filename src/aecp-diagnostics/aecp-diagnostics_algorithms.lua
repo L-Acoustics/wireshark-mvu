@@ -352,40 +352,46 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 6: Command has missing retry
+	-- Step 6: Initial command has a missing retry command
 	--
 
-	for i=1,#messages do
+	local initial_command = nil
+	local command_count = 0
+
+	-- Identify the initial command and count all commands in the conversation.
+	for i = 1, #messages do
 		local message = messages[i]
-		-- If the message is a command
+
 		if IsCommand(message) then
-			local command = message
-			-- If the current command has an associated response,
-			-- or is an unexpected retry command
-			-- then it does not have missing retry
-			if command.metadata.associated_response_frame_number
-			or command.metadata.is_unexpected_retry_command
-			then
-				command.metadata.has_missing_retry_command = false
-				ClearError(command.metadata.frame_number, "has_missing_retry_command")
-			-- If the current command has no associated response
-			else
-				-- If there are no following commands,
-				-- then the current command has missing retry
-				command.metadata.has_missing_retry_command = true
-				SetError(command.metadata.frame_number, "has_missing_retry_command")
-				-- If there are following commands,
-				-- then the current command does not have missing retry
-				for k=i+1,#messages do
-					local following_message = messages[k]
-					if IsCommand(following_message) then
-						command.metadata.has_missing_retry_command = false
-						ClearError(command.metadata.frame_number, "has_missing_retry_command")
-						break
-					end
-				end
+			command_count = command_count + 1
+
+			if not initial_command then
+				initial_command = message
 			end
+
+			-- Default value for every command, including retry commands.
+			message.metadata.has_missing_retry_command = false
+			ClearError(
+				message.metadata.frame_number,
+				"has_missing_retry_command"
+			)
 		end
+	end
+
+	-- A missing retry is suspected if and only if:
+	--   1. The conversation contains exactly one command.
+	--   2. That initial command has no associated response.
+	if initial_command
+	and command_count == 1
+	and not initial_command.metadata.associated_response_frame_number
+	then
+		initial_command.metadata.has_missing_retry_command = true
+
+		SetError(
+			initial_command.metadata.frame_number,
+			"has_missing_retry_command",
+			"No response and no retry command found for the initial command"
+		)
 	end
 
 	--
