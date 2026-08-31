@@ -49,6 +49,7 @@ m._fields = {}
 -- These field names can be used in Wireshark display filters to analyze MVU packets
 m._FIELD_ABBRS = {
     IS_RETRY_COMMAND            = "aecp_diagnostics.is_retry_command",
+    TARGET_NEVER_RESPONDED      = "aecp_diagnostics.target_never_responded",
     IS_UNEXPECTED_RETRY_COMMAND = "aecp_diagnostics.expert.is_unexpected_retry_command",
     HAS_MISSING_RETRY_COMMAND   = "aecp_diagnostics.expert.has_missing_retry_command",
 }
@@ -71,6 +72,17 @@ function m.DeclareFields()
 	-- Is Retry Command
 	local field_name = "Is Retry Command"
 	local field_abbr = m._FIELD_ABBRS.IS_RETRY_COMMAND
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Target Never Respondded
+	local field_name = "Target Never Responded"
+	local field_abbr = m._FIELD_ABBRS.TARGET_NEVER_RESPONDED
 	m._fields[field_abbr]
 	= mFields.CreateField(
 		ProtoField.bool(
@@ -157,7 +169,21 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local is_retry_command = (message_in_conversation.metadata.is_retry_command == true)
 
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.IS_RETRY_COMMAND], is_retry_command)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.IS_RETRY_COMMAND], is_retry_command)
+				:set_generated(true)
+
+			--
+			-- Target never responded
+			--
+
+			-- Check if the target never responded
+			local target_never_responded = (message_in_conversation.metadata.target_never_responded == true)
+
+			-- Add field to subtree
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.TARGET_NEVER_RESPONDED], target_never_responded)
+				:set_generated(true)
 
 			--
 			-- Is unexpected Retry command
