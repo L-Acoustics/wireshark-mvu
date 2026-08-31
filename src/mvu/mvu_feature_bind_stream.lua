@@ -265,8 +265,6 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 		-- Check errors --
 		------------------
 
-		local errors = {}
-
 		--
 		-- Descriptor Type error
 		--
