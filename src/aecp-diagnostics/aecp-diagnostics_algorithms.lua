@@ -209,7 +209,36 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 3: Unexpected responses
+	-- Step 3: Target never responded
+	--
+
+	local target_never_responded = true
+
+	-- Determine whether at least one command in the conversation
+	-- has an associated response.
+	for i = 1, #messages do
+		local message = messages[i]
+
+		if IsCommand(message)
+		and message.metadata.associated_response_frame_number
+		then
+			target_never_responded = false
+			break
+		end
+	end
+
+	-- Apply the conversation-wide result to every command.
+	for i = 1, #messages do
+		local message = messages[i]
+
+		if IsCommand(message) then
+			message.metadata.target_never_responded =
+				target_never_responded
+		end
+	end
+
+	--
+	-- Step 4: Unexpected responses
 	--
 
 	for i=1,#messages do
@@ -234,7 +263,7 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 4: Command is retry command
+	-- Step 5: Command is retry command
 	--
 
 	local first_command_passed = false
@@ -255,7 +284,7 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 5: Command is an unexpected retry command
+	-- Step 6: Command is an unexpected retry command
 	--
 
 	local function MarkUnexpectedRetry(command, error_message, overwrite)
