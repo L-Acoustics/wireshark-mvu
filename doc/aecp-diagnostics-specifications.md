@@ -57,6 +57,7 @@ Its value is set to true when at least one error was detected in the packet.
 | `aecp_diagnostics.response`                           | Response                        | Frame number        |
 | `aecp_diagnostics.is_retry_command`                   | Is Retry Command                | Boolean (generated) |
 | `aecp_diagnostics.is_timeout`                         | Is Timeout                      | Boolean (generated) |
+| `aecp_diagnostics.target_never_responded`             | Target Never Responded          | Boolean (generated) |
 | `aecp_diagnostics.is_suspected_slow`                  | Is Suspected Slow               | Boolean (generated) |
 | `aecp_diagnostics.expert.is_unexpected_retry_command` | Is unexpected retry error       | Expert              |
 | `aecp_diagnostics.expert.has_missing_retry_command`   | Has missing retry command error | Expert              |
@@ -80,6 +81,12 @@ Indicates commands that have not received a response in time.
 Set to true when no response has been detected in the capture within 250 ms after the command.
 
 A response to a command is defined as a response with the same Controller Entity ID and Sequence ID (as determined by the conversation feature) that is visible after the command in the capture. If no such response is detected within 250 ms after the command, the `is_timeout` flag is set to true.
+
+#### `aecp_diagnostics.target_never_responded`
+
+Indicates commands for which the target never responded. It always applies to all commands of the conversation: if at least one command in the conversation has received a response, this field is set to false for all commands in the conversation. If no command in the conversation has received a response, this field is set to true for all commands in the conversation.
+
+Set to true when no response has been detected in the capture for any command in the conversation.
 
 #### `aecp_diagnostics.is_suspected_slow`
 

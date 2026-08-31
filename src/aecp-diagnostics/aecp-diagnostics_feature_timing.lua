@@ -202,7 +202,8 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
 			if type(is_suspected_slow)=="boolean" then
 				-- Add is_suspected_slow field to subtree
-				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
+				subtree
+					:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
 					:set_generated(true)
 			end
 
