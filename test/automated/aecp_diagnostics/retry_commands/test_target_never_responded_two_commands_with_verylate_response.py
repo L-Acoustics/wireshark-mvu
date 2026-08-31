@@ -4,7 +4,7 @@ from pathlib import Path
 
 from helpers import dissect_file, get_field
 
-DATA_FILE = Path(__file__).resolve().parent / "target_never_responded_two_commands_without_reponse.txt"
+DATA_FILE = Path(__file__).resolve().parent / "target_never_responded_two_commands_with_verylate_response.txt"
 
 
 def test_no_lua_errors(tmp_path, tshark_env):
