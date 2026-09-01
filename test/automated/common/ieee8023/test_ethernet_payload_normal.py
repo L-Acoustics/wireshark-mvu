@@ -13,7 +13,7 @@ class TestNormalEthernet:
     def test_single_packet_dissected(self, tmp_path, tshark_env):
         """Exactly one packet should be present in the capture."""
         packets = dissect_file(DATA_FILE, tmp_path, tshark_env)
-        assert len(packets) == 1
+        assert len(packets) == 2
 
     def test_mvu_layer_present(self, tmp_path, tshark_env):
         """The MVU protocol layer should be present in the dissection."""

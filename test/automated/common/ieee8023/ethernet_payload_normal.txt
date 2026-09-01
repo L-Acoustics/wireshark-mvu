@@ -1,5 +1,5 @@
 # IEEE 802.3 Ethernet Payload Test - Normal Ethernet Frame
-# GET_MILAN_INFO response (v1.0) encapsulated in a standard Ethernet frame
+# GET_MILAN_INFO command and response (v1.0) encapsulated in a standard Ethernet frame
 #
 # Convert to .pcapng using:
 #   text2pcap <input.txt> <output.pcapng>
@@ -7,6 +7,12 @@
 # Frame structure:
 #   [Dst MAC 6B] [Src MAC 6B] [EtherType 2B] [AVTP payload 46B]
 #   Total: 60 bytes (minimum Ethernet frame without FCS)
+
+# GET_MILAN_INFO command (CDL=20, version 1.0) in standard Ethernet frame
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
 
 # GET_MILAN_INFO response (CDL=32, version 1.0)
 0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
