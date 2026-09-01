@@ -264,6 +264,18 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	local milan_version = mSpecs.GetMilanVersionOfCommand(message_type, m._command_type, control_data_length)
 
 	---
+	--- Command Milan version
+	---
+
+	-- If the Milan version was detected
+	if type(milan_version) == "string" and #milan_version > 0 then
+		-- Write Milan version to the subtree
+		subtree
+			:add(m._fields[m._FIELD_NAMES.SPECIFICATIONS_VERSION], milan_version, "Detected Milan version " .. milan_version)
+			:set_generated(true)
+	end
+
+	---
 	--- Command Type
 	---
 
@@ -272,18 +284,6 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 
 	-- Write command type and description to the MVU subtree
 	subtree:add(m._fields[m._FIELD_NAMES.COMMAND_TYPE], buffer(m._mvu_payload_start, 2))
-
-	---
-	--- Command Milan version
-	---
-
-	-- If the Milan version was detected
-	if type(milan_version) == "string" and #milan_version > 0 then
-		-- Write Milan version to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.SPECIFICATIONS_VERSION], milan_version, "Version " .. milan_version)
-			--- Mark as a generated field (with data inferred but not contained in the packet)
-			:set_generated(true)
-	end
 
 	---
 	--- Unsolicited Response
@@ -482,8 +482,8 @@ end
 function m.SetHasErrorsField(has_errors, subtree)
 	if (has_errors) then
 		-- Add Has Errors field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
 			:set_generated(true)
 	end
 end
@@ -494,8 +494,8 @@ end
 function m.SetHasWarningsField(has_warnings, subtree)
 	if (has_warnings) then
 		-- Add Has Warnings field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
 			:set_generated(true)
 	end
 end

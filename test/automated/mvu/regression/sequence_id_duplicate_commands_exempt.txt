@@ -1,0 +1,30 @@
+# MVU non-regression test - conversations: AECP commands are exempt from
+# duplicate sequence ID detection.
+#
+# Non-regression context: conversations.lua's RegisterMessageByType() used
+# to flag ANY second message of the same AECP message type within a
+# conversation as a duplicate, including commands. This was incorrect: the
+# AECP specifications allow a controller to retry a command once (same
+# sequence ID) if it did not receive a response in time. The fix skips the
+# duplicate check entirely for commands (even message type), while still
+# applying it to responses.
+#
+# Sequence:
+#   Frame 1: GET_MILAN_INFO command, sequence ID 0
+#   Frame 2: Same command retried 300ms later (same sequence ID)
+#
+# Expected: Neither frame is flagged as a sequence ID duplicate.
+
+# GET_MILAN_INFO command (frame 1)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO command (frame 2, retry with same sequence ID)
+2025-01-01T00:00:00.300000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

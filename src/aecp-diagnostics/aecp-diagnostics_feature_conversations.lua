@@ -121,7 +121,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 		local conversation_index = mConversations.GetCurrentConversationOccurrenceAbsoluteIndex(pinfo)
 		if type(conversation_index)=="number" then
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.CONVERSATION], conversation_index)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.CONVERSATION], conversation_index)
+				:set_generated(true)
 		end
 
 		--
@@ -132,7 +134,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 		local conversation_root_metadata = mConversations.GetCurrentConversationRootMetadata(pinfo)
 		if type(conversation_root_metadata)=="table" and conversation_root_metadata.has_errors then
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.HAS_ERRORS], true)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.HAS_ERRORS], true)
+				:set_generated(true)
 		end
 
 	end

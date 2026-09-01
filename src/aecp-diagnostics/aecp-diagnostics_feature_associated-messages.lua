@@ -148,7 +148,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local command_frame_number = message_in_conversation.metadata.associated_command_frame_number
 			if type(command_frame_number)=="number" then
 				-- Add field to subtree
-				subtree:add(m._fields[m._FIELD_ABBRS.COMMAND], command_frame_number)
+				subtree
+					:add(m._fields[m._FIELD_ABBRS.COMMAND], command_frame_number)
+					:set_generated(true)
 			end
 		end
 
@@ -166,7 +168,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local response_frame_number = message_in_conversation.metadata.associated_response_frame_number
 			if type(response_frame_number)=="number" then
 				-- Add field to subtree
-				subtree:add(m._fields[m._FIELD_ABBRS.RESPONSE], response_frame_number)
+				subtree
+					:add(m._fields[m._FIELD_ABBRS.RESPONSE], response_frame_number)
+					:set_generated(true)
 			end
 		end
 	end

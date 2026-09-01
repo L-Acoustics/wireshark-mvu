@@ -518,36 +518,58 @@ function m.RegisterMessageByType(pinfo, message_metadata)
 	if type(message_type) ~= "number" then return end
 	if mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type] == nil then return end
 
-	-- Check for existing message with same type in the conversation BEFORE adding
-	local existing_messages = m.GetCurrentConversationMessages(pinfo)
-	if type(existing_messages) == "table" then
-		for fn, msg in pairs(existing_messages) do
-			if msg.type == message_type and fn ~= frame_number then
-				-- Another message with the same type already exists
-				local controller_entity_id = mIEEE17221Fields.GetControllerEntityId()
-				local sequence_id = mIEEE17221Fields.GetSequenceId()
-				local error_message = "Another packet"
-					.. (type(fn) == "number" and " (frame number "..fn..")" or "")
-					.. " with this controller entity ID ("..tostring(controller_entity_id).."),"
-					.. " sequence ID ("..tostring(sequence_id)..")"
-					.. " and message type ("..(mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type] or tostring(message_type))..")"
-					.. " was already parsed."
+    --------------------------
+    -- Skip duplicate check --
+    --------------------------
 
-				-- Save the error message for subsequent visits
-				m._register_error_messages[frame_number] = error_message
+    if mIEEE17221Specs.IsAecpCommand(message_type) then
+        m.AddMessageMetadataToConversation(pinfo, message_metadata)
+        return nil
+    end
 
-				-- Still store the message metadata
-				m.AddMessageMetadataToConversation(pinfo, message_metadata)
+    ---------------------------
+    -- Duplicate detection   --
+    ---------------------------
 
-				return error_message
-			end
-		end
-	end
+    local existing_messages = m.GetCurrentConversationMessages(pinfo)
 
-	-- Store the message metadata
-	m.AddMessageMetadataToConversation(pinfo, message_metadata)
+    if type(existing_messages) == "table" then
+        for existing_frame, existing_message in pairs(existing_messages) do
 
-	return nil
+            local is_duplicate =
+                existing_frame ~= frame_number
+                and existing_message.type == message_type
+
+            if is_duplicate then
+                local controller_entity_id = mIEEE17221Fields.GetControllerEntityId()
+                local sequence_id = mIEEE17221Fields.GetSequenceId()
+
+                local error_message =
+                    "Another packet"
+                    .. (type(existing_frame) == "number"
+                        and " (frame number " .. existing_frame .. ")"
+                        or "")
+                    .. " with this controller entity ID (" .. tostring(controller_entity_id) .. "),"
+                    .. " sequence ID (" .. tostring(sequence_id) .. ")"
+                    .. " and message type ("
+                    .. (mIEEE17221Specs.AECP_MESSAGE_TYPES[message_type]
+                        or tostring(message_type))
+                    .. ") was already parsed."
+
+                m._register_error_messages[frame_number] = error_message
+                m.AddMessageMetadataToConversation(pinfo, message_metadata)
+
+                return error_message
+            end
+        end
+    end
+
+    --------------------------
+    -- Normal registration  --
+    --------------------------
+
+    m.AddMessageMetadataToConversation(pinfo, message_metadata)
+    return nil
 end
 
 --- Get the error message possibly generated during the call to RegisterMessageByType()
