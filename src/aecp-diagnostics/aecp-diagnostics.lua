@@ -157,7 +157,8 @@ function mProto.Proto.dissector(buffer, pinfo, tree)
 		-- for _,err in pairs(errors) do print(pinfo.number, err) end
 
 		-- Add plugin information to the subtree
-		subtree:add("AECP Diagnostics plugin version " .. mPluginInfo.GetVersion())
+		subtree
+			:add("AECP Diagnostics plugin version " .. mPluginInfo.GetVersion())
 			--- Mark as a generated field (with data inferred but not contained in the packet)
 			:set_generated(true)
 

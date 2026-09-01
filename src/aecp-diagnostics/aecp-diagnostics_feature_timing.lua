@@ -182,7 +182,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			if response_time then
 
 					-- Add reponse time field to subtree
-					subtree:add(m._fields[m._FIELD_ABBRS.RESPONSE_TIME], response_time)
+					subtree
+						:add(m._fields[m._FIELD_ABBRS.RESPONSE_TIME], response_time)
+						:set_generated(true)
 
 					-- If the response is late (response time greater than timeout)
 					if response_time > m.RESPONSE_TIMEOUT_DURATION_SECONDS then
@@ -238,7 +240,8 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local is_timeout = message_in_conversation.metadata.is_timeout
 			if type(is_timeout)=="boolean" then
 				-- Add is_timeout field to subtree
-				subtree:add(m._fields[m._FIELD_ABBRS.IS_TIMEOUT], is_timeout)
+				subtree
+					:add(m._fields[m._FIELD_ABBRS.IS_TIMEOUT], is_timeout)
 					:set_generated(true)
 			end
 
@@ -249,7 +252,8 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local is_suspected_slow = message_in_conversation.metadata.is_suspected_slow
 			if type(is_suspected_slow)=="boolean" then
 				-- Add is_suspected_slow field to subtree
-				subtree:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
+				subtree
+					:add(m._fields[m._FIELD_ABBRS.IS_SUSPECTED_SLOW], is_suspected_slow)
 					:set_generated(true)
 			end
 

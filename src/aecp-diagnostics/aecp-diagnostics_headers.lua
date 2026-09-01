@@ -93,7 +93,8 @@ end
 function m.SetHasErrorsField(has_errors, subtree)
 	if (has_errors) then
 		-- Add Has Errors field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The packet has errors!")
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The packet has errors!")
 			--- Mark as a generated field (with data inferred but not contained in the packet)
 			:set_generated(true)
 	end

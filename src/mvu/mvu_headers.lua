@@ -482,8 +482,8 @@ end
 function m.SetHasErrorsField(has_errors, subtree)
 	if (has_errors) then
 		-- Add Has Errors field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
 			:set_generated(true)
 	end
 end
@@ -494,8 +494,8 @@ end
 function m.SetHasWarningsField(has_warnings, subtree)
 	if (has_warnings) then
 		-- Add Has Warnings field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
 			:set_generated(true)
 	end
 end
