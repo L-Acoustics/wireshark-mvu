@@ -522,9 +522,7 @@ function m.RegisterMessageByType(pinfo, message_metadata)
     -- Skip duplicate check --
     --------------------------
 
-    if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.AEM_COMMAND
-        or message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND
-    then
+    if mIEEE17221Specs.IsAecpCommand(message_type) then
         m.AddMessageMetadataToConversation(pinfo, message_metadata)
         return nil
     end

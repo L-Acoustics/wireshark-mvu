@@ -130,16 +130,16 @@ m.SOURCE_STATES = {
 --- @param message_type any
 --- @return boolean
 function m.IsAecpCommand(message_type)
-	return message_type == m.AECP_MESSAGE_TYPES.AEM_COMMAND
-	    or message_type == m.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND
+	if type(message_type) ~= "number" then return false end
+	return message_type % 2 == 0 -- All AECP commands are even numbers
 end
 
 --- Determines if a message type designates an AECP response
 --- @param message_type any
 --- @return boolean
 function m.IsAecpResponse(message_type)
-	return message_type == m.AECP_MESSAGE_TYPES.AEM_RESPONSE
-	    or message_type == m.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE
+	if type(message_type) ~= "number" then return false end
+	return message_type % 2 == 1 -- All AECP responses are odd numbers
 end
 
 --- Determines if a message type designates an AEM message
