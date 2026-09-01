@@ -1,0 +1,42 @@
+# MVU non-regression test - GET_STREAM_INPUT_INFO_EX: an error found by the
+# feature itself must not discard errors already found by earlier
+# dissection stages.
+#
+# Non-regression context: mvu_feature_stream_info_ex.lua used to declare a
+# local `errors = {}` right before its own "Check errors" section. Because
+# that local variable only shadows the outer one within the enclosing
+# scope, it had no visible effect when the feature found nothing wrong (the
+# function's final `return errors, ...` uses the outer, un-shadowed
+# variable). But when the feature's own check found an error (Descriptor
+# Type != STREAM_INPUT), it returned the shadowed, freshly-reset table,
+# silently discarding any errors already found by earlier stages (such as
+# the MVU header's duplicate sequence ID detection). The fix removed the
+# re-declaration so the feature now amends the existing errors list.
+#
+# Sequence:
+#   Frame 1: GET_STREAM_INPUT_INFO_EX command, sequence ID 0, valid
+#            STREAM_INPUT descriptor. Registers cleanly, no error.
+#   Frame 2: Same sequence ID 300ms later (triggers a non-blocking
+#            "sequence ID duplicate" error at the MVU header stage), AND an
+#            invalid Descriptor Type (0x0000 instead of STREAM_INPUT),
+#            which makes the stream_info_ex feature raise its own blocking
+#            error.
+#
+# Expected: The Info column for frame 2 must mention BOTH the duplicate
+# sequence ID error and the Descriptor Type error. Before the fix, only the
+# Descriptor Type error would be present because the duplicate error was
+# discarded by the feature's local reset.
+
+# GET_STREAM_INPUT_INFO_EX command (frame 1)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 18 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 1b c5 0a c1 00 00 07 00 00 00 05
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_STREAM_INPUT_INFO_EX command (frame 2, duplicate sequence ID AND invalid Descriptor Type)
+2025-01-01T00:00:00.300000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 18 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 1b c5 0a c1 00 00 07 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

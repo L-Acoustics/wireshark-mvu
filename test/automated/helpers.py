@@ -76,6 +76,37 @@ def dissect_file(data_file, tmp_path, env, link_type=None):
     return run_tshark(pcapng_file, env)
 
 
+def run_tshark_info_column(pcapng_path, env):
+    """Run tshark with two-pass analysis and return the default one-line
+    summary (including the Info column) for each packet.
+
+    Postdissector-written Info column text (via pinfo.cols.info) is only
+    reliably reflected in tshark's default one-line text output; it is not
+    picked up by "-T fields -e _ws.col.info" nor by "-T json". This returns
+    the raw summary line per packet so tests can assert on substrings of
+    the Info column text (e.g. accumulated error messages).
+    """
+    result = subprocess.run(
+        ["tshark", "-2", "-Y", "frame", "-r", str(pcapng_path)],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"tshark failed (rc={result.returncode}):\n"
+            f"stderr: {result.stderr}\nstdout: {result.stdout}"
+        )
+    return result.stdout.splitlines()
+
+
+def dissect_file_info_column(data_file, tmp_path, env, link_type=None):
+    """Convert a hex dump file to pcapng, run tshark, return Info column text per packet."""
+    pcapng_file = tmp_path / "output.pcapng"
+    text2pcap(data_file, pcapng_file, link_type=link_type)
+    return run_tshark_info_column(pcapng_file, env)
+
+
 def get_layer(packets, packet_index, layer_name):
     """Get a protocol layer dict from a specific packet (0-indexed)."""
     return packets[packet_index]["_source"]["layers"].get(layer_name, {})
