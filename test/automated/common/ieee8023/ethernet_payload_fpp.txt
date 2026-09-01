@@ -1,5 +1,5 @@
 # IEEE 802.3 Ethernet Payload Test - 802.3br Frame Preemption Protocol
-# GET_MILAN_INFO response (v1.0) encapsulated in an FPP express mPacket
+# GET_MILAN_INFO command and response (v1.0) encapsulated in FPP express mPacket
 #
 # Convert to .pcapng using:
 #   text2pcap -l 274 <input.txt> <output.pcapng>
@@ -12,6 +12,13 @@
 #
 # This is an express frame (standard SFD=0xD5, not preemptable).
 # The FCS (CRC-32) covers the Ethernet frame from Dst MAC to end of payload.
+
+# GET_MILAN_INFO command (CDL=20, version 1.0) in FPP express mPacket
+0000  55 55 55 55 55 55 55 d5 00 1b 92 02 23 3b 00 e0
+0010  4c 40 90 2a 22 f0 fb 06 00 14 00 1b 92 ff fe 02
+0020  23 3b 00 e0 4c 40 90 2a 00 82 00 00 00 1b c5 0a
+0030  c1 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0040  00 00 00 00 ec 31 d9 a0
 
 # GET_MILAN_INFO response (CDL=32, version 1.0) in FPP express mPacket
 0000  55 55 55 55 55 55 55 d5 00 e0 4c 40 90 2a 00 1b
