@@ -1,9 +1,9 @@
 --[[
 	Copyright (c) 2026 by L-Acoustics.
 
-	This file is part of the Milan Vendor Unique plugin for Wireshark
+	This file is part of the Milan Vendor Unique and AECP Diagnostics plugins for Wireshark
 	---
-		Constants and information about this Wireshark plugin
+		Constants and information about the Wireshark plugins
 	---
 
 	Authors: Benjamin Landrot
@@ -31,27 +31,24 @@ local m = {}
 
 m._info = {
 	-- Version format: year.week.patch (e.g. 26.16.0 means year 2026, week 16, patch 0)
-	-- !!! Also update version in /installer/mvu_version.nsh
-	version = "26.16.0",
+	-- !!! Also update version in installer/plugins_version.nsh
+	version = "26.50.1",
 	-- Author information
 	author = "L-Acoustics",
-	description = "Lua plugin for additional diagnostics information in IEEE1722.1 AECP frames in Wireshark",
-	repository = "https://github.com/L-Acoustics/wireshark-aecp-diagnostics"
+	url = "https://github.com/L-Acoustics/wireshark-aecp-diagnostics"
 }
 
 --------------------
--- Public Methods --
+-- Public Members --
 --------------------
 
---- Register plugin information in Wireshark
-function m.RegisterPluginInfo()
-    set_plugin_info(m._info)
-end
-
---- Get plugin version information
---- @return string plugin_version
-function m.GetVersion()
-	return m._info.version
+--- @return table plugins_common_info Table of plugin information
+m.GetPluginsCommonInfo = function()
+	local copy = {}
+	for k, v in pairs(m._info) do
+		copy[k] = v
+	end
+	return copy
 end
 
 -- Return module object

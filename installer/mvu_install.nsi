@@ -5,7 +5,7 @@
 !include "MUI2.nsh"
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
-!include "mvu_version.nsh"
+!include "plugins_version.nsh"
 !include "VersionCompare.nsh"
 
 # --- Constants ---

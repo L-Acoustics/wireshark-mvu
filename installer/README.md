@@ -1,4 +1,4 @@
-# Wireshark-MVU - NSIS Windows Installer
+# NSIS Windows Installers
 
 NSIS is used to generate the Windows installers. NSIS and `makensis` must be installed on the system.
 
