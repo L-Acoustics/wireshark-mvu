@@ -25,7 +25,7 @@
 
 -- Require dependency modules
 local mAlgorithms                = require("aecp-diagnostics_algorithms")
-local mPluginInfo                = require("aecp-diagnostics_plugin-info")
+local mPluginInfo                = require("aecp-diagnostics_plugin_info")
 local mProto                     = require("aecp-diagnostics_proto")
 local mHeaders                   = require("aecp-diagnostics_headers")
 local mFields                    = require("aecp-diagnostics_fields")

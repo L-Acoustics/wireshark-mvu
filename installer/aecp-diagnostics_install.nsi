@@ -5,7 +5,7 @@
 !include "MUI2.nsh"
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
-!include "aecp-diagnostics_version.nsh"
+!include "plugins_version.nsh"
 !include "VersionCompare.nsh"
 
 # --- Constants ---
@@ -191,7 +191,3 @@ Section "Uninstall"
 	RMDir /r "$INSTDIR"
 
 SectionEnd
-
-# Sign the installer and uninstaller files
-!finalize "signtool sign %1"
-!uninstfinalize "signtool sign %1"
