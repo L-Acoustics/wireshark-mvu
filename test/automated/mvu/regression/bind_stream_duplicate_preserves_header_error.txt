@@ -1,0 +1,48 @@
+# MVU non-regression test - BIND_STREAM: an error found by the feature
+# itself must not discard errors already found by earlier dissection
+# stages.
+#
+# Non-regression context: mvu_feature_bind_stream.lua used to declare a
+# local `errors = {}` right before its own "Check errors" section. Because
+# that local variable only shadows the outer one within the same `if`
+# block, it had no visible effect when the feature found nothing wrong
+# (the function's final `return errors, ...` uses the outer, un-shadowed
+# variable). But when the feature's own check found an error (Descriptor
+# Type != STREAM_INPUT), it returned the shadowed, freshly-reset table,
+# silently discarding any errors already found by earlier stages (such as
+# the MVU header's duplicate sequence ID detection). The fix removed the
+# re-declaration so the feature now amends the existing errors list.
+#
+# Uses BIND_STREAM RESPONSES rather than commands: the conversations module
+# now exempts commands from duplicate sequence ID detection (a controller
+# may legitimately retry a command once), but responses remain subject to
+# it. Both responses set the Unsolicited flag to avoid an unrelated
+# "No matching command found" error, since no command is present here.
+#
+# Sequence:
+#   Frame 1: BIND_STREAM response, sequence ID 0, valid STREAM_INPUT
+#            descriptor. Registers cleanly, no error.
+#   Frame 2: Same sequence ID 300ms later (triggers a non-blocking
+#            "sequence ID duplicate" error at the MVU header stage), AND an
+#            invalid Descriptor Type (0x0000 instead of STREAM_INPUT),
+#            which makes the bind_stream feature raise its own blocking
+#            error.
+#
+# Expected: The Info column for frame 2 must mention BOTH the duplicate
+# sequence ID error and the Descriptor Type error. Before the fix, only the
+# Descriptor Type error would be present because the duplicate error was
+# discarded by the feature's local reset.
+
+# BIND_STREAM response (frame 1)
+2025-01-01T00:00:00.000000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 24 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 1b c5 0a c1 00 80 05 00 00 00 05
+0030  00 00 00 1b 92 ff fe 02 23 3c 00 00 00 00
+
+# BIND_STREAM response (frame 2, duplicate sequence ID AND invalid Descriptor Type)
+2025-01-01T00:00:00.300000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 24 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 1b c5 0a c1 00 80 05 00 00 00 00
+0030  00 00 00 1b 92 ff fe 02 23 3c 00 00 00 00

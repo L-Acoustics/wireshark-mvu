@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -103,7 +103,8 @@ function m.InsertUnimplementedExtraBytesMessage(buffer, subtree)
 	-- If there are unimplemented extra bytes at the end of the payload
 	if unimplemented_extra_bytes == true then
 		-- Insert message in the subtree to warn that the message may implement a newer version of Milan specifications
-		subtree:add(buffer(control_data_length), "Additional bytes at end of payload. This PAAD may implement a newer version of Milan. Consider updating this plugin.")
+		subtree
+			:add(buffer(control_data_length), "Additional bytes at end of payload. This PAAD may implement a newer version of Milan. Consider updating this plugin.")
 			--- Mark as a generated field (with data inferred but not contained in the packet)
 			:set_generated(true)
 	end
@@ -144,7 +145,7 @@ function m.InsertCommandStatusErrorIfAny(buffer, subtree, existing_errors, exist
 		return errors, true, existing_warnings
 
 	-- If the status code is unknown
-	elseif (mMvuSpecs.MVU_STATUS_CODES[status_code] == nil) then
+	elseif status_code ~= nil and (mMvuSpecs.MVU_STATUS_CODES[status_code] == nil) then
 		-- Insert message in the subtree
 		local error_message = "Unknown status code ("..status_code.."). Consider updating this plugin."
 		subtree:add_tvb_expert_info(f_command_status_error, buffer(16, 1), error_message)

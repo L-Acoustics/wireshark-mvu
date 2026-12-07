@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -88,6 +88,15 @@ function m.CompareVersions(v1, v2)
 
     -- If all numbers were passed with no difference detected, then version are equal
     return 0
+end
+
+--- Determine if a version number is greater or equal to another one
+--- @param v1 string|nil
+--- @param v2 string
+--- @return boolean is_greater_or_equal true if v1 is greater or equal to v2, false otherwise (including in case of error)
+function m.IsVersionGreaterOrEqual(v1, v2)
+	local comparison_result = m.CompareVersions(tostring(v1), tostring(v2))
+	return type(comparison_result) == "number" and comparison_result >= 0
 end
 
 --- Convert and object to a hexadecimal string
@@ -206,6 +215,24 @@ function m.PrintTable(t)
 		end
 	end
 end
+
+-- InsertIfNotExisting: Insert a value in a table if it does not already exist in the table
+--- @param value any The value to insert
+--- @param t table The table in which to insert the value
+--- @return table The updated table
+function m.InsertIfNotExisting(value, t)
+	if type(t) ~= "table" then
+		t = {}
+	end
+	for _, v in ipairs(t) do
+		if v == value then
+			return t
+		end
+	end
+	table.insert(t, value)
+	return t
+end
+
 
 -- Return the module object
 return m

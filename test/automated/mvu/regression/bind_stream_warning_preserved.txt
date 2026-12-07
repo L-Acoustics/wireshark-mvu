@@ -1,0 +1,24 @@
+# MVU non-regression test - BIND_STREAM: header-stage warning must survive
+# the feature-level "Check errors" section.
+#
+# Companion test to bind_stream_duplicate_preserves_header_error.txt,
+# covering warnings instead of errors: the MVU header stage flags a warning
+# when the frame contains more bytes than the Control Data Length declares.
+# The BIND_STREAM payload is valid (STREAM_INPUT descriptor), so the
+# bind_stream feature itself raises no new error/warning of its own.
+#
+# The MVU dissector compares the Ethernet-payload buffer length (i.e. after
+# stripping the 14-byte Ethernet header) against the minimum frame size
+# (60 bytes), so a large enough frame is required to leave unexpected
+# trailing bytes after the Control Data Length (36) is accounted for.
+# The frame below is 80 bytes long, leaving 6 unexpected trailing bytes.
+#
+# Expected: mvu.has_warnings is set on the single frame.
+
+# BIND_STREAM command with unexpected trailing bytes
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 24 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 1b c5 0a c1 00 00 05 00 00 00 05
+0030  00 00 00 1b 92 ff fe 02 23 3c 00 00 00 00 00 00
+0040  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

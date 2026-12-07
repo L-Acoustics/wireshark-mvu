@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -253,8 +253,6 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 	------------------
 	-- Check errors --
 	------------------
-
-	local errors = {}
 
 	--
 	-- Descriptor Type error

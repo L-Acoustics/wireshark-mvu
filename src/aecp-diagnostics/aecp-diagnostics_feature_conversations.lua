@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -25,7 +25,7 @@
 -- Require dependency modules
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 local mHelpers         = require("helpers")
 
 -- Init module object
@@ -121,7 +121,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 		local conversation_index = mConversations.GetCurrentConversationOccurrenceAbsoluteIndex(pinfo)
 		if type(conversation_index)=="number" then
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.CONVERSATION], conversation_index)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.CONVERSATION], conversation_index)
+				:set_generated(true)
 		end
 
 		--
@@ -132,7 +134,9 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 		local conversation_root_metadata = mConversations.GetCurrentConversationRootMetadata(pinfo)
 		if type(conversation_root_metadata)=="table" and conversation_root_metadata.has_errors then
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.HAS_ERRORS], true)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.HAS_ERRORS], true)
+				:set_generated(true)
 		end
 
 	end

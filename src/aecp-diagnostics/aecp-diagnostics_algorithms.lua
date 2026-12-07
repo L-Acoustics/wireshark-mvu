@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -24,6 +24,7 @@
 
 -- Require dependency modules
 local mIEEE17221Specs        = require("ieee17221_specs")
+local mIEEE17221Fields       = require("ieee17221_fields")
 local mMvuSpecs              = require("mvu_specs")
 local mFeatureTiming         = require("aecp-diagnostics_feature_timing")
 local mfeatureRetryCommands  = require("aecp-diagnostics_feature_retry-commands")
@@ -75,11 +76,12 @@ function m.ProcessConversationMetadata(conversation)
 		return mMvuSpecs.IsMvuMessage(message.type)
 	end
 
-	--- Determines if the message is en AEM message
+	--- Determines if the message is an unsolicited AECP response
 	--- @param message table
 	--- @return boolean result
-	local function IsAemMessage(message)
-		return mIEEE17221Specs.IsAemMessage(message.type)
+	local function IsUnsolicitedResponse(message)
+		local unsolicited_flag = mIEEE17221Fields.GetUnsolicitedFlag()
+		return unsolicited_flag == true
 	end
 
 	-- Working variables
@@ -207,7 +209,36 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 3: Unexpected responses
+	-- Step 3: Target never responded
+	--
+
+	local target_never_responded = true
+
+	-- Determine whether at least one command in the conversation
+	-- has an associated response.
+	for i = 1, #messages do
+		local message = messages[i]
+
+		if IsCommand(message)
+		and message.metadata.associated_response_frame_number
+		then
+			target_never_responded = false
+			break
+		end
+	end
+
+	-- Apply the conversation-wide result to every command.
+	for i = 1, #messages do
+		local message = messages[i]
+
+		if IsCommand(message) then
+			message.metadata.target_never_responded =
+				target_never_responded
+		end
+	end
+
+	--
+	-- Step 4: Unexpected responses
 	--
 
 	for i=1,#messages do
@@ -216,9 +247,11 @@ function m.ProcessConversationMetadata(conversation)
 		if IsResponse(message) then
 			local response = message
 			-- If the message has no associated command
-			-- and the message is an AEM or MVU message
+			-- and the message is not an MVU message
+			-- (MVU messages can be received without command with their Unsolicited Response flag set)
 			if not response.metadata.associated_command_frame_number
-			and (IsAemMessage(response) or response.metadata.is_mvu_message)
+			and not IsMvuMessage(response)
+			and not IsUnsolicitedResponse(response)
 			then
 				-- The response is an unexpected response
 				response.metadata.is_unexpected_response = true
@@ -230,7 +263,7 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 4: Command is retry command
+	-- Step 5: Command is retry command
 	--
 
 	local first_command_passed = false
@@ -251,95 +284,143 @@ function m.ProcessConversationMetadata(conversation)
 	end
 
 	--
-	-- Step 5: Command is an unexpected retry command
+	-- Step 6: Command is an unexpected retry command
 	--
 
+	local function MarkUnexpectedRetry(command, error_message, overwrite)
+
+		if command.metadata.is_unexpected_retry_command and not overwrite then
+			return
+		end
+
+		command.metadata.is_unexpected_retry_command = true
+		command.metadata.is_unexpected_retry_command_message =
+			command.metadata.is_unexpected_retry_command_message or error_message
+
+		SetError(
+			command.metadata.frame_number,
+			"is_unexpected_retry_command_message",
+			error_message
+		)
+
+	end
+
+	local function CommandHasResponseInTime(command, messages)
+		local response_frame_number =
+			command.metadata.associated_response_frame_number
+
+		if not response_frame_number then
+			return false
+		end
+
+		for i = 1, #messages do
+			local message = messages[i]
+
+			if IsResponse(message)
+				and message.metadata.frame_number == response_frame_number then
+
+				local delay = message.timestamp - command.timestamp
+
+				return delay >= 0
+					and delay <= RESPONSE_TIMEOUT_DURATION_SECONDS
+			end
+		end
+
+		return false
+	end
+
 	local command_with_associated_response_in_time_passed = false
-	local preceding_command_timestamp = nil
-	for i=1,#messages do
-		local message = messages[i]
-		-- If the message is a command
-		if IsCommand(message) then
-			local command = message
-			-- If it is not the first command to have an associated response
+	local initial_command_timestamp = nil
+	local commands_parsed = 0
+
+	for i = 1, #messages do
+		local command = messages[i]
+
+		if IsCommand(command) then
+
+			-- Case 1: Rettry command whereas response already received in time for a preceding command
 			if command_with_associated_response_in_time_passed then
-				-- Then the current command in an unexpected retry command
-				command.metadata.is_unexpected_retry_command = true
-				local error_message = "A preceding command received a response in time"
-				command.metadata.is_unexpected_retry_command_message = error_message
-				SetError(command.metadata.frame_number, "is_unexpected_retry_command_message", error_message)
-			-- If the current command has an associated response
-			elseif command.metadata.associated_response_frame_number then
-				-- Find associated response
-				for k=1,#messages do
-					local message = messages[k]
-					if IsResponse(message) then
-						local response = message
-						if response.metadata.frame_number == command.metadata.associated_response_frame_number then
-							local timestamp_difference = response.timestamp - command.timestamp
-							-- If the response arrived in time
-							if timestamp_difference >= 0 and timestamp_difference <= RESPONSE_TIMEOUT_DURATION_SECONDS then
-								-- We have passed the first command with an associated response in time
-								command_with_associated_response_in_time_passed = true
-								break
-							end
-						end
-					end
+				MarkUnexpectedRetry(
+					command,
+					"A preceding command received a response in time"
+				)
+			end
+
+			-- Case 2: Retry command whereas the time interval between the current command and the initial command is less than the expected retry interval
+			if initial_command_timestamp then
+				local interval =
+					math.abs(command.timestamp - initial_command_timestamp)
+
+				if interval < COMMAND_RETRY_INTERVAL_SECONDS then
+					MarkUnexpectedRetry(
+						command,
+						"Unexpected retry time interval: " .. interval
+					)
 				end
 			end
-			-- If we know the timestamp of the preceding command
-			if preceding_command_timestamp then
-				-- Compare timestamps
-				local timestamp_difference = math.abs(command.timestamp - preceding_command_timestamp)
-				-- If the timestamp difference is too low
-				if timestamp_difference < COMMAND_RETRY_INTERVAL_SECONDS then
-					-- Then the current command in an unexpected retry command
-					command.metadata.is_unexpected_retry_command = true
-					local error_message = "Unexpected retry time interval: "..timestamp_difference
-					command.metadata.is_unexpected_retry_command_message = command.metadata.is_unexpected_retry_command_message or error_message
-					SetError(command.metadata.frame_number, "is_unexpected_retry_command_message", error_message)
-				end
+
+			-- Case 3: More than one retry command
+			if commands_parsed >= 2 then
+				MarkUnexpectedRetry(
+					command,
+					"More than one retry command in the conversation"
+				)
 			end
-			-- Update last command timestamp
-			preceding_command_timestamp = command.timestamp
+
+			-- Update variables for next iteration
+			if not command_with_associated_response_in_time_passed
+			   and CommandHasResponseInTime(command, messages) then
+				command_with_associated_response_in_time_passed = true
+			end
+			if not initial_command_timestamp then
+				initial_command_timestamp = command.timestamp
+			end
+			commands_parsed = commands_parsed + 1
+
 		end
 	end
 
 	--
-	-- Step 6: Command has missing retry
+	-- Step 6: Initial command has a missing retry command
 	--
 
-	for i=1,#messages do
+	local initial_command = nil
+	local command_count = 0
+
+	-- Identify the initial command and count all commands in the conversation.
+	for i = 1, #messages do
 		local message = messages[i]
-		-- If the message is a command
+
 		if IsCommand(message) then
-			local command = message
-			-- If the current command has an associated response,
-			-- or is an unexpected retry command
-			-- then it does not have missing retry
-			if command.metadata.associated_response_frame_number
-			or command.metadata.is_unexpected_retry_command
-			then
-				command.metadata.has_missing_retry = false
-				ClearError(command.metadata.frame_number, "has_missing_retry")
-			-- If the current command has no associated response
-			else
-				-- If there are no following commands,
-				-- then the current command has missing retry
-				command.metadata.has_missing_retry = true
-				SetError(command.metadata.frame_number, "has_missing_retry")
-				-- If there are following commands,
-				-- then the current command does not have missing retry
-				for k=i+1,#messages do
-					local following_message = messages[k]
-					if IsCommand(following_message) then
-						command.metadata.has_missing_retry = false
-						ClearError(command.metadata.frame_number, "has_missing_retry")
-						break
-					end
-				end
+			command_count = command_count + 1
+
+			if not initial_command then
+				initial_command = message
 			end
+
+			-- Default value for every command, including retry commands.
+			message.metadata.has_missing_retry_command = false
+			ClearError(
+				message.metadata.frame_number,
+				"has_missing_retry_command"
+			)
 		end
+	end
+
+	-- A missing retry is suspected if and only if:
+	--   1. The conversation contains exactly one command.
+	--   2. That initial command has no associated response.
+	if initial_command
+	and command_count == 1
+	and not initial_command.metadata.associated_response_frame_number
+	then
+		initial_command.metadata.has_missing_retry_command = true
+
+		SetError(
+			initial_command.metadata.frame_number,
+			"has_missing_retry_command",
+			"No response and no retry command found for the initial command"
+		)
 	end
 
 	--
@@ -370,6 +451,81 @@ function m.ProcessConversationMetadata(conversation)
 				if response_time > RESPONSE_TIMEOUT_DURATION_SECONDS then
 					SetError(response.metadata.frame_number, "is_late_response")
 				end
+			end
+		end
+	end
+
+	--
+	-- Step 8: Command is timeout
+	--
+
+	for i=1,#messages do
+		local message = messages[i]
+		-- If the message is a command
+		if IsCommand(message) then
+			local command = message
+			-- Default to timeout (no response found in time)
+			command.metadata.is_timeout = true
+			-- If the command has an associated response
+			if command.metadata.associated_response_frame_number then
+				-- Find the associated response in messages
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						-- Check if the response arrived within the timeout duration
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							command.metadata.is_timeout = false
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+
+	--
+	-- Step 9: Is suspected slow
+	--
+
+	-- For commands: suspected slow when a retry is sent but a preceding command
+	-- already received a response within 250ms (controller is slow)
+	local preceding_command_got_response_in_time = false
+	for i=1,#messages do
+		local message = messages[i]
+		if IsCommand(message) then
+			local command = message
+			-- A command is suspected slow if it is a retry and a preceding
+			-- command already received a response within the timeout duration
+			if command.metadata.is_retry_command and preceding_command_got_response_in_time then
+				command.metadata.is_suspected_slow = true
+			else
+				command.metadata.is_suspected_slow = false
+			end
+			-- Check if this command got a response in time
+			if command.metadata.associated_response_frame_number then
+				for k=1,#messages do
+					if IsResponse(messages[k])
+					and messages[k].metadata.frame_number == command.metadata.associated_response_frame_number
+					then
+						local response_time = messages[k].timestamp - command.timestamp
+						if response_time >= 0 and response_time <= RESPONSE_TIMEOUT_DURATION_SECONDS then
+							preceding_command_got_response_in_time = true
+						end
+						break
+					end
+				end
+			end
+		elseif IsResponse(message) then
+			local response = message
+			-- A response is suspected slow if it arrived after the timeout duration
+			if response.metadata.response_time
+			and response.metadata.response_time > RESPONSE_TIMEOUT_DURATION_SECONDS
+			then
+				response.metadata.is_suspected_slow = true
+			else
+				response.metadata.is_suspected_slow = false
 			end
 		end
 	end

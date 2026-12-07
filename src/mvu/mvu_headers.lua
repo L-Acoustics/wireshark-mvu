@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -31,7 +31,7 @@ local mIEEE17221Fields = require("ieee17221_fields")
 local mIEEE17221Specs = require("ieee17221_specs")
 local mHelpers = require("helpers")
 local mIEEE8023Specs = require("ieee8023_specs")
-local mConversations = require("mvu_conversations")
+local mConversations = require("conversations")
 
 -- Init the module object to return
 local m = {}
@@ -56,6 +56,7 @@ m._FIELD_NAMES = {
     CONTROL_DATA_LENGTH_ERROR   = "mvu.expert.control_data_length_error",
     CONTROL_DATA_LENGTH_WARNING = "mvu.expert.control_data_length_warning",
     COMMAND_STATUS_ERROR        = "mvu.expert.command_status_error",
+    UNEXPECTED_RESPONSE         = "mvu.expert.unexpected_response",
 }
 
 -- Internal list of expert fields
@@ -179,6 +180,10 @@ function m.DeclareFields()
 	local command_status_error = ProtoExpert.new(m._FIELD_NAMES.COMMAND_STATUS_ERROR, "Command Status error", expert.group.PROTOCOL, expert.severity.ERROR)
 	m._experts[m._FIELD_NAMES.COMMAND_STATUS_ERROR] = mFields.CreateExpertField(m._FIELD_NAMES.COMMAND_STATUS_ERROR, command_status_error)
 
+	-- Unexpected response error
+	local unexpected_response_error = ProtoExpert.new(m._FIELD_NAMES.UNEXPECTED_RESPONSE, "Unexpected response error", expert.group.PROTOCOL, expert.severity.ERROR)
+	m._experts[m._FIELD_NAMES.UNEXPECTED_RESPONSE] = mFields.CreateExpertField(m._FIELD_NAMES.UNEXPECTED_RESPONSE, unexpected_response_error)
+
 end
 
 --- Read the MVU payload bytes and position in buffer
@@ -189,12 +194,12 @@ function m.ReadMvuPayloadAndPosition(buffer)
 	local control_data_length = mIEEE17221Fields.GetControlDataLength()
 
 	-- Read payloads positions
+	-- Ethernet headers (14 bytes minimum) have already been excluded from the buffer
 	-- Packet structure:
-	--  14 bytes for Ethernet header
 	--   4 bytes for IEEE1722(.1) subtype data
 	--   8 bytes for IEEE1722.1 target_entity_id
 	--     (Start of Control Data payload)
-	m._control_data_start = 14 + 4 + 8
+	m._control_data_start = 4 + 8
 	--   8 bytes for IEEE1722.1 controller_entity_id
 	--   2 bytes for IEEE1722.1 sequence_id
 	--   6 bytes for IEEE1722.1 vendor unique protocol ID
@@ -259,6 +264,18 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	local milan_version = mSpecs.GetMilanVersionOfCommand(message_type, m._command_type, control_data_length)
 
 	---
+	--- Command Milan version
+	---
+
+	-- If the Milan version was detected
+	if type(milan_version) == "string" and #milan_version > 0 then
+		-- Write Milan version to the subtree
+		subtree
+			:add(m._fields[m._FIELD_NAMES.SPECIFICATIONS_VERSION], milan_version, "Detected Milan version " .. milan_version)
+			:set_generated(true)
+	end
+
+	---
 	--- Command Type
 	---
 
@@ -269,22 +286,10 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	subtree:add(m._fields[m._FIELD_NAMES.COMMAND_TYPE], buffer(m._mvu_payload_start, 2))
 
 	---
-	--- Command Milan version
-	---
-
-	-- If the Milan version was detected
-	if type(milan_version) == "string" and #milan_version > 0 then
-		-- Write Milan version to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.SPECIFICATIONS_VERSION], milan_version, "Version " .. milan_version)
-			--- Mark as a generated field (with data inferred but not contained in the packet)
-			:set_generated(true)
-	end
-
-	---
 	--- Unsolicited Response
 	---
 
-	if milan_version >= 1.3 and message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
+	if mHelpers.IsVersionGreaterOrEqual(milan_version, "1.3") and message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
 		-- Read U flag (2 bytes, taking only first bit)
 		m._unsolicited_response = (bit.band(0x8000, m._mvu_payload_bytes:int(0, 2)) > 0)
 		-- Write field to the MVU subtree
@@ -383,7 +388,7 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 	then
 
 		-- Get information about the initial command using the conversations module
-		local initial_command_data = mConversations.GetConversationMessageData(mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+		local initial_command_data = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
 
 		-- If initial command data was found
 		if type(initial_command_data) == "table" then
@@ -433,12 +438,26 @@ function m.AddHeaderFieldsToSubtree(buffer, subtree, pinfo, existing_errors, exi
 		}
 
 		-- Register message and metadata
-		register_error_message = mConversations.RegisterMessage(message_metadata, pinfo.number)
+		register_error_message = mConversations.RegisterMessageByType(pinfo, message_metadata)
 
 	-- If we have already visited the packet
 	else
 		-- Get the possible error message generated during the registering of this message on first visit
 		register_error_message = mConversations.GetRegisterErrorMessageForFrame(pinfo.number)
+
+		-- Check for unexpected response (response without matching command and without unsolicited flag)
+		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE
+		and m._unsolicited_response ~= true
+		then
+			-- Check if there is a matching command in the conversation
+			local matching_command = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+			if not matching_command then
+				-- No matching command found for this response
+				local error_message = "No matching command found for this response"
+				subtree:add_tvb_expert_info(m._experts[m._FIELD_NAMES.UNEXPECTED_RESPONSE], buffer(m._mvu_payload_start, m._mvu_payload_length), error_message)
+				table.insert(errors, error_message)
+			end
+		end
 	end
 
 	-- In case of message registering error
@@ -463,8 +482,8 @@ end
 function m.SetHasErrorsField(has_errors, subtree)
 	if (has_errors) then
 		-- Add Has Errors field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The MVU packet has errors!")
 			:set_generated(true)
 	end
 end
@@ -475,8 +494,8 @@ end
 function m.SetHasWarningsField(has_warnings, subtree)
 	if (has_warnings) then
 		-- Add Has Warnings field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
-			--- Mark as a generated field (with data inferred but not contained in the packet)
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_WARNINGS], true, "The MVU packet has warnings!")
 			:set_generated(true)
 	end
 end
@@ -499,10 +518,10 @@ function m.WritePacketInfo(pinfo, errors)
 
 	-- If the response does not implement the command
 	if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE
-	and status_code == mIEEE17221Specs.VENDOR_UNIQUE_STATUS_CODES.NOT_IMPLEMENTED
+	and status_code == mIEEE17221Specs.AECP_STATUS_CODES.NOT_IMPLEMENTED -- Use AECP_STATUS_CODES as we are still at the general VENDOR_UNIQUE level of the header
 	then
 		-- Find the initial command in the conversations
-		local initial_command_data = mConversations.GetConversationMessageData(mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
+		local initial_command_data = mConversations.GetConversationMessageDataByType(pinfo, mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND)
 
 		-- If initial command data was found
 		if type(initial_command_data) == "table" then

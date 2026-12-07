@@ -1,0 +1,12 @@
+# AECP Diagnostics - Unexpected Response: standalone response (no command)
+# A single AEM_RSP with no preceding command.
+# The response has no matching command in the capture.
+#
+# Expected: is_unexpected_response should be true for the response
+
+# AEM response (READ_DESCRIPTOR, no preceding command)
+2025-01-01T00:00:00.000000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

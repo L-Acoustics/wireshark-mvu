@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -30,7 +30,10 @@ local m = {}
 ---------------------
 
 m._info = {
-	version = "1.3.0",
+	-- Version format: year.week.patch (e.g. 26.16.0 means year 2026, week 16, patch 0)
+	-- !!! Also update version in installer/mvu_version.nsh
+	version = "26.50.0",
+	-- Author information
 	author = "L-Acoustics",
 	description = "Lua plugin for dissecting Milan Vendor Unique information in IEEE1722.1 frames in Wireshark",
 	repository = "https://github.com/L-Acoustics/wireshark-mvu"

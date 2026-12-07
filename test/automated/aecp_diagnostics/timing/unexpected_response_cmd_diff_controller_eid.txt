@@ -1,0 +1,24 @@
+# AECP Diagnostics - Unexpected Response: command has different Controller Entity ID
+# The command's controller entity ID (last byte changed to 0xff) does not match the
+# response's controller entity ID, so they are in different conversations and the
+# response has no associated command.
+#
+# controller_entity_id last byte is at byte 33 (offset 0x21).
+# Standard: 2a (as part of row 0x0020)
+# Modified: ff
+#
+# Expected: is_unexpected_response = true for the response
+
+# AEM command (READ_DESCRIPTOR, controller EID last byte changed to 0xff)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 ff 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# AEM response (READ_DESCRIPTOR, standard controller EID)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

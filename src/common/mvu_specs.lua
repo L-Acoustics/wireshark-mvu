@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -91,6 +91,82 @@ m.PROBING_STATUS = {
     PROBING_COMPLETED = 3, [3] = "PROBING_COMPLETED",
 }
 
+local VU_CMD = mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND
+local VU_RSP = mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE
+
+-- Map of CDL thresholds to Milan specification versions for each command type and message type
+-- Each entry is an array of { cdl, version } pairs sorted in descending CDL order
+m.COMMAND_CDL_VERSIONS = {
+    [m.COMMAND_TYPES.GET_MILAN_INFO] = {
+        [VU_CMD] = {
+            { cdl = 20, version = "1.0" },
+        },
+        [VU_RSP] = {
+            { cdl = 36, version = "1.3" },
+            { cdl = 32, version = "1.0" },
+        },
+    },
+    [m.COMMAND_TYPES.SET_SYSTEM_UNIQUE_ID] = {
+        [VU_CMD] = {
+            { cdl = 92, version = "1.3" },
+            { cdl = 28, version = "1.2" },
+        },
+        [VU_RSP] = {
+            { cdl = 92, version = "1.3" },
+            { cdl = 28, version = "1.2" },
+        },
+    },
+    [m.COMMAND_TYPES.GET_SYSTEM_UNIQUE_ID] = {
+        [VU_CMD] = {
+            { cdl = 20, version = "1.2" },
+        },
+        [VU_RSP] = {
+            { cdl = 92, version = "1.3" },
+            { cdl = 28, version = "1.2" },
+        },
+    },
+    [m.COMMAND_TYPES.SET_MEDIA_CLOCK_REFERENCE_INFO] = {
+        [VU_CMD] = {
+            { cdl = 92, version = "1.2" },
+        },
+        [VU_RSP] = {
+            { cdl = 92, version = "1.2" },
+        },
+    },
+    [m.COMMAND_TYPES.GET_MEDIA_CLOCK_REFERENCE_INFO] = {
+        [VU_CMD] = {
+            { cdl = 20, version = "1.2" },
+        },
+        [VU_RSP] = {
+            { cdl = 92, version = "1.2" },
+        },
+    },
+    [m.COMMAND_TYPES.BIND_STREAM] = {
+        [VU_CMD] = {
+            { cdl = 36, version = "1.3" },
+        },
+        [VU_RSP] = {
+            { cdl = 36, version = "1.3" },
+        },
+    },
+    [m.COMMAND_TYPES.UNBIND_STREAM] = {
+        [VU_CMD] = {
+            { cdl = 24, version = "1.3" },
+        },
+        [VU_RSP] = {
+            { cdl = 24, version = "1.3" },
+        },
+    },
+    [m.COMMAND_TYPES.GET_STREAM_INPUT_INFO_EX] = {
+        [VU_CMD] = {
+            { cdl = 24, version = "1.3" },
+        },
+        [VU_RSP] = {
+            { cdl = 36, version = "1.3" },
+        },
+    },
+}
+
 --------------------
 -- Public Methods --
 --------------------
@@ -123,182 +199,19 @@ end
 --- @return boolean|nil unimplemented_extra_bytes Indicates if there are bytes at the end of the payload that are not implemented by this plugin
 function m.GetMilanVersionOfCommand(message_type, command_type, control_data_length)
 
-	-- GET_MILAN_INFO
-	if command_type == m.COMMAND_TYPES.GET_MILAN_INFO then
+	-- Look up CDL thresholds for the given command type
+	local command_entry = m.COMMAND_CDL_VERSIONS[command_type]
+	if not command_entry then return end
 
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.0 (CDL = 20)
-			if control_data_length >= 20 then
-				-- Version 1.0, extra bytes if control_data_length is strictly greater
-				return "1.0", (control_data_length > 20)
-			end
+	-- Look up CDL thresholds for the given message type
+	local message_entry = command_entry[message_type]
+	if not message_entry then return end
 
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL >= 36)
-			if control_data_length >= 36 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 36)
-			-- Version 1.0 (CDL = 32)
-			elseif control_data_length == 32 then
-				-- Version 1.0
-				return "1.0"
-			end
+	-- Find the matching version by iterating CDL thresholds in descending order
+	for _, entry in ipairs(message_entry) do
+		if control_data_length >= entry.cdl then
+			return entry.version, (control_data_length > entry.cdl)
 		end
-
-	-- SET_SYSTEM_UNIQUE_ID
-	elseif command_type == m.COMMAND_TYPES.SET_SYSTEM_UNIQUE_ID then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.3 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 92)
-			-- Version 1.2 (CDL = 28)
-			elseif control_data_length == 28 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2"
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 92)
-			-- Version 1.2 (CDL = 28)
-			elseif control_data_length == 28 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2"
-			end
-		end
-
-	-- GET_SYSTEM_UNIQUE_ID
-	elseif command_type == m.COMMAND_TYPES.GET_SYSTEM_UNIQUE_ID then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.2 (CDL = 20)
-			if control_data_length >= 20 then
-				-- Version 1.2
-				return "1.2"
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 92)
-			-- Version 1.2 (CDL = 28)
-			elseif control_data_length == 28 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2"
-			end
-		end
-
-	-- SET_MEDIA_CLOCK_REFERENCE_INFO
-	elseif command_type == m.COMMAND_TYPES.SET_MEDIA_CLOCK_REFERENCE_INFO then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.2 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2", (control_data_length > 92)
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.2 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2", (control_data_length > 92)
-			end
-		end
-
-	-- GET_MEDIA_CLOCK_REFERENCE_INFO
-	elseif command_type == m.COMMAND_TYPES.GET_MEDIA_CLOCK_REFERENCE_INFO then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.2 (CDL = 20)
-			if control_data_length >= 20 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2", (control_data_length > 20)
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.2 (CDL = 92)
-			if control_data_length >= 92 then
-				-- Version 1.2, extra bytes if control_data_length is strictly greater
-				return "1.2", (control_data_length > 92)
-			end
-		end
-
-	-- BIND_STREAM
-	elseif command_type == m.COMMAND_TYPES.BIND_STREAM then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.3 (CDL = 36)
-			if control_data_length >= 36 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 36)
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL = 36)
-			if control_data_length >= 36 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 36)
-			end
-		end
-
-	-- UNBIND_STREAM
-	elseif command_type == m.COMMAND_TYPES.UNBIND_STREAM then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.3 (CDL = 24)
-			if control_data_length >= 24 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 24)
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL = 24)
-			if control_data_length >= 24 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 24)
-			end
-		end
-
-	-- GET_STREAM_INPUT_INFO_EX
-	elseif command_type == m.COMMAND_TYPES.GET_STREAM_INPUT_INFO_EX then
-
-		-- Command
-		if message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_COMMAND then
-			-- Version 1.3 (CDL = 24)
-			if control_data_length >= 24 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 24)
-			end
-
-		-- Response
-		elseif message_type == mIEEE17221Specs.AECP_MESSAGE_TYPES.VENDOR_UNIQUE_RESPONSE then
-			-- Version 1.3 (CDL = 36)
-			if control_data_length >= 36 then
-				-- Version 1.3, extra bytes if control_data_length is strictly greater
-				return "1.3", (control_data_length > 36)
-			end
-		end
-
 	end
 
 end

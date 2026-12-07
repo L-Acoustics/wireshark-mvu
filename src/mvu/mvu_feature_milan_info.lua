@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -225,6 +225,7 @@ end
 function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warnings)
 
 	local errors = existing_errors or {}
+	local warnings = existing_warnings or {}
 
 	-- Read IEEE 1722.1 field values
 	local message_type        = mIEEE17221Fields.GetMessageType()
@@ -234,7 +235,7 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 	local command_type = mHeaders.GetCommandType()
 
 	-- Get the Milan version for this command
-	local milan_version = mSpecs.GetMilanVersionOfCommand(message_type, command_type, control_data_length)
+	local milan_version, unimplemented_extra_bytes = mSpecs.GetMilanVersionOfCommand(message_type, command_type, control_data_length)
 
 	-- If no Milan version was found for this command,
 	-- it means that the Control Data Length is unexpected
@@ -242,7 +243,12 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 		-- Insert error
 		errors = mControl.InsertControlDataLengthError(control_data_length, buffer, subtree, errors)
 		-- Stop function here
-		return errors, true, existing_warnings
+		return errors, true, warnings
+	end
+
+	-- If there are unimplemented extra bytes at the end of the payload, insert a warning
+	if unimplemented_extra_bytes then
+		warnings = mHelpers.InsertIfNotExisting(("Unimplemented extra bytes at the end of the payload"), warnings)
 	end
 
 	----------------------------
@@ -306,7 +312,7 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 
 	-- Add all fields to the tree
 	-- Version 1.0
-	if (mHelpers.CompareVersions(milan_version, "1") >= 0) then
+	if mHelpers.IsVersionGreaterOrEqual(milan_version, "1") then
 		add_field_to_tree(m._FIELD_NAMES.PROTOCOL_VERSION               , 4)
 		add_field_to_tree(m._FIELD_NAMES.FEATURE_FLAGS                  , 4)
 		add_field_to_tree(m._FIELD_NAMES.FEATURE_REDUNDANCY             , 4)
@@ -316,12 +322,12 @@ function m.AddFieldsToSubtree(buffer, subtree, existing_errors, existing_warning
 	add_field_to_tree(m._FIELD_NAMES.PAAD_CERTIFICATION_VERSION     , 4, nil, extract_specifications_version, true)
 	end
 	-- Version 1.3
-	if (mHelpers.CompareVersions(milan_version, "1.3") >= 0) then
+	if mHelpers.IsVersionGreaterOrEqual(milan_version, "1.3") then
 		add_field_to_tree(m._FIELD_NAMES.PAAD_SPECIFICATION_VERSION, 4, nil, extract_specifications_version, true)
 	end
 
 	-- Return non-blocking errors
-	return errors, false, existing_warnings
+	return errors, false, warnings
 
 end
 

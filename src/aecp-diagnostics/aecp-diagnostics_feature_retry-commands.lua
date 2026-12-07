@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -26,7 +26,7 @@
 local mFields          = require("aecp-diagnostics_fields")
 local mIEEE17221Specs  = require("ieee17221_specs")
 local mIEEE17221Fields = require("ieee17221_fields")
-local mConversations   = require("aecp-diagnostics_conversations")
+local mConversations   = require("conversations")
 
 -- Init module object
 local m = {}
@@ -49,6 +49,7 @@ m._fields = {}
 -- These field names can be used in Wireshark display filters to analyze MVU packets
 m._FIELD_ABBRS = {
     IS_RETRY_COMMAND            = "aecp_diagnostics.is_retry_command",
+    TARGET_NEVER_RESPONDED      = "aecp_diagnostics.target_never_responded",
     IS_UNEXPECTED_RETRY_COMMAND = "aecp_diagnostics.expert.is_unexpected_retry_command",
     HAS_MISSING_RETRY_COMMAND   = "aecp_diagnostics.expert.has_missing_retry_command",
 }
@@ -71,6 +72,17 @@ function m.DeclareFields()
 	-- Is Retry Command
 	local field_name = "Is Retry Command"
 	local field_abbr = m._FIELD_ABBRS.IS_RETRY_COMMAND
+	m._fields[field_abbr]
+	= mFields.CreateField(
+		ProtoField.bool(
+			field_abbr,
+			field_name
+		)
+	)
+
+	-- Target Never Respondded
+	local field_name = "Target Never Responded"
+	local field_abbr = m._FIELD_ABBRS.TARGET_NEVER_RESPONDED
 	m._fields[field_abbr]
 	= mFields.CreateField(
 		ProtoField.bool(
@@ -157,7 +169,21 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 			local is_retry_command = (message_in_conversation.metadata.is_retry_command == true)
 
 			-- Add field to subtree
-			subtree:add(m._fields[m._FIELD_ABBRS.IS_RETRY_COMMAND], is_retry_command)
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.IS_RETRY_COMMAND], is_retry_command)
+				:set_generated(true)
+
+			--
+			-- Target never responded
+			--
+
+			-- Check if the target never responded
+			local target_never_responded = (message_in_conversation.metadata.target_never_responded == true)
+
+			-- Add field to subtree
+			subtree
+				:add(m._fields[m._FIELD_ABBRS.TARGET_NEVER_RESPONDED], target_never_responded)
+				:set_generated(true)
 
 			--
 			-- Is unexpected Retry command
@@ -181,7 +207,7 @@ function m.AddFieldsToSubtree(buffer, subtree, pinfo, errors)
 
 			if message_in_conversation.metadata.has_missing_retry_command then
 				-- Build error message
-				local error_message = "Command should has been repeated as retry command"
+				local error_message = "Command should have been repeated as retry command"
 				-- Add late response error
 				subtree:add_tvb_expert_info(m._experts[m._FIELD_ABBRS.HAS_MISSING_RETRY_COMMAND], error_message)
 				-- Add error message to errors list

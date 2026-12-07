@@ -1,0 +1,29 @@
+# AECP Diagnostics - Late Response: multiple conversations
+# Conversation A (seq=0): command + late response (>250ms)  -> is_late_response = true
+# Conversation B (seq=1): response only (no matching command) -> is_late_response = false
+#
+# Expected:
+#   frame 1 (cmd, seq=0): no late_response (is a command)
+#   frame 2 (rsp, seq=0, 350ms): is_late_response = true  (associated, late)
+#   frame 3 (rsp, seq=1, 400ms): is_late_response = false (no associated command)
+
+# GET_MILAN_INFO command (seq=0)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (seq=0, 350ms later — late)
+2025-01-01T00:00:00.350000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO response (seq=1, 400ms — no matching command with seq=1)
+2025-01-01T00:00:00.400000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 01 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00

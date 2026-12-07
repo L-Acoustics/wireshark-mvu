@@ -1,5 +1,5 @@
 --[[
-	Copyright (c) 2025 by L-Acoustics.
+	Copyright (c) 2026 by L-Acoustics.
 
 	This file is part of the Milan Vendor Unique plugin for Wireshark
 	---
@@ -25,7 +25,7 @@
 -- Require dependency modules
 local mProto = require("aecp-diagnostics_proto")
 local mFields = require("aecp-diagnostics_fields")
-local mConversations = require("aecp-diagnostics_conversations")
+local mConversations = require("conversations")
 
 -- Init the module object to return
 local m = {}
@@ -93,7 +93,8 @@ end
 function m.SetHasErrorsField(has_errors, subtree)
 	if (has_errors) then
 		-- Add Has Errors field to the subtree
-		subtree:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The packet has errors!")
+		subtree
+			:add(m._fields[m._FIELD_NAMES.HAS_ERRORS], true, "The packet has errors!")
 			--- Mark as a generated field (with data inferred but not contained in the packet)
 			:set_generated(true)
 	end

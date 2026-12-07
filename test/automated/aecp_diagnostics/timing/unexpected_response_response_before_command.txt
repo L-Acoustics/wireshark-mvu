@@ -1,0 +1,19 @@
+# AECP Diagnostics - Unexpected Response: response appears before command in capture
+# The response (frame 1) precedes the command (frame 2) in capture order.
+# The association algorithm only looks backward, so the response has no associated command.
+#
+# Expected: is_unexpected_response should be true for the response (frame 1)
+
+# AEM response (READ_DESCRIPTOR, frame 1 — comes BEFORE the command)
+2025-01-01T00:00:00.000000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 01
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# AEM command (READ_DESCRIPTOR, frame 2 — comes AFTER the response)
+2025-01-01T00:00:00.050000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 00
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c ff fe 40
+0020  90 2a 00 00 00 04 00 00 00 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00

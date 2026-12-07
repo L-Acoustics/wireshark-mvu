@@ -1,0 +1,37 @@
+# MVU non-regression test - conversations: duplicate detection still
+# applies to AECP responses.
+#
+# Companion to sequence_id_duplicate_commands_exempt.txt: while commands are
+# now exempt from duplicate sequence ID detection (a controller may retry a
+# command once), responses are NOT exempt. A target should only ever send
+# one response per command, so a second response with the same sequence ID
+# must still be flagged as a duplicate.
+#
+# Sequence:
+#   Frame 1: GET_MILAN_INFO command, sequence ID 0
+#   Frame 2: GET_MILAN_INFO response, sequence ID 0, 50ms later
+#   Frame 3: Same response repeated 50ms later (same sequence ID)
+#
+# Expected: Frame 2 is not flagged, but frame 3 is flagged as a sequence ID
+# duplicate.
+
+# GET_MILAN_INFO command (frame 1)
+2025-01-01T00:00:00.000000
+0000  00 1b 92 02 23 3b 00 e0 4c 40 90 2a 22 f0 fb 06
+0010  00 14 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 00 00 00 00 00 00 00 00 00 00 00
+
+# GET_MILAN_INFO response (frame 2)
+2025-01-01T00:00:00.050000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
+
+# GET_MILAN_INFO response (frame 3, duplicate of frame 2)
+2025-01-01T00:00:00.100000
+0000  00 e0 4c 40 90 2a 00 1b 92 02 23 3b 22 f0 fb 07
+0010  00 20 00 1b 92 ff fe 02 23 3b 00 e0 4c 40 90 2a
+0020  00 82 00 00 00 1b c5 0a c1 00 00 00 00 00 00 00
+0030  00 01 00 00 00 00 01 01 00 00 00 00
