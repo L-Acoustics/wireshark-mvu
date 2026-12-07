@@ -31,7 +31,7 @@ local m = {}
 
 m._info = {
 	-- Version format: year.week.patch (e.g. 26.16.0 means year 2026, week 16, patch 0)
-	-- !!! Also update version in installer/plugins_version.nsh
+	-- Parsed by the installer script to extract the product version (single source of truth)
 	version = "26.50.1",
 	-- Author information
 	author = "L-Acoustics",
